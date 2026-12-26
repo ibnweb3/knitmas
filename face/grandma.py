@@ -7,6 +7,8 @@ import time
 
 import book
 import brain
+import hunt
+import research
 import services
 from marking import mark, next_day, next_day_faults, shape_problem
 from services import Trouble
@@ -142,11 +144,45 @@ def ask(said, fresh=False):
         reply = brain.read_aloud(said, file["name"], services.read_file(file["id"]))
         book.note_in_diary(said, "pile", reply)
         return {"how": "pile", "say": reply, "file": file["name"]}
+    link = research.LINK.search(said)
+    if picked["wants"] == "judge an idea" or link and picked["wants"] == "read an event page":
+        idea = said.replace(link[0], " ").strip() if link else said
+        return {"job": check(idea if picked["wants"] == "judge an idea" else "", link and link[0]).view()}
+    if picked["wants"] == "find hackathons":
+        return look_for_hackathons(said, now)
 
     reply = picked["reply"].strip() or "I don't know that one."
     entry = book.note_in_diary(said, "head", reply)
     services.remember("diary", f"d{entry['number']}", said)
     return {"how": "head", "say": reply, "said": said}
+
+
+def look_for_hackathons(said, now):
+    """Answered in her head for now. Ask twice and the night turns it into a patch."""
+    if hunt.is_stale():
+        hunt.hunt()
+    rows = hunt.open_now()
+    picked = brain.pick_hackathons(said, rows, now)
+    found = research.picked(picked["numbers"], rows)[:8]
+    entry = book.note_in_diary(said, "head", picked["say"] + "".join(f"\n{row['name']}" for row in found))
+    services.remember("diary", f"d{entry['number']}", said)
+    return {"how": "hunt", "say": picked["say"], "hackathons": found, "said": said}
+
+
+def check(idea, link=None, rules=None):
+    """Read an event, or judge an idea, with or without one. Pasted rules are used in place of the page."""
+    idea, link, rules = " ".join(str(idea or "").split()), str(link or "").strip(), str(rules or "").strip()
+    if len(idea) > 2000:
+        raise Trouble("Tell me the idea in fewer words. A judge won't read that much either.")
+    if link and not research.LINK.fullmatch(link):
+        raise Trouble("That doesn't look like a link.")
+    if len(idea.split()) >= 5:
+        stages, work = research.check_job(idea, link or None, rules)
+        return begin("vet", stages, work)[0]
+    if not link and not rules:
+        raise Trouble("Tell me the idea in a sentence, or give me a link to the event.")
+    stages, work = research.read_job(link, rules)
+    return begin("read", stages, work)[0]
 
 
 def use(patch, said, now):
@@ -156,7 +192,8 @@ def use(patch, said, now):
 def run(patch, said, request, now):
     given = {"request": request, "now": now,
              "notes": book.pages["notes"].get(patch["id"], {}),
-             "deadlines": book.coming_deadlines() if patch["plan"]["uses_deadlines"] else []}
+             "deadlines": book.coming_deadlines() if patch["plan"]["uses_deadlines"] else [],
+             "hackathons": hunt.open_now() if patch["plan"].get("uses_hackathons") else []}
     ran = services.body("/use", {"id": patch["id"], "print": patch["print"], "given": given})
     keys = [key["name"] for key in patch["plan"]["answer_keys"]]
     fault = ran["why"] if not ran["ok"] else shape_problem(ran["out"], keys)
