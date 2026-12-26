@@ -14,12 +14,13 @@ from http.server import BaseHTTPRequestHandler
 import book
 import grandma
 import hunt
+import projects
 import services
 from services import Trouble
 
 MARK = {"pass": "✅", "fail": "❌", "not yet": "➖"}
 HELLO = ("I'm Grandma. Ask me for anything small, like you would ask a friend. Ask twice and I'll knit you a tool for it overnight.\n\n"
-         "/new shows hackathons I found\n/vet checks an idea: /vet your idea and a link to the event\n/patches shows what I'm wearing")
+         "/new shows hackathons I found\n/vet checks an idea: /vet your idea and a link to the event\n/left shows what is left on your projects\n/patches shows what I'm wearing")
 
 
 def call(method, **body):
@@ -114,6 +115,9 @@ def morning():
     if soon:
         parts.append("⏰ <b>Due soon</b>" + "".join(
             f"\n• {safe(d['name'])}, {day(d['due'])} at {datetime.fromisoformat(d['due']):%H:%M}" for d in soon[:8]))
+    close = [one for one in projects.open_now() if one["due"] and one["left"] and datetime.fromisoformat(one["due"]) < book.now() + timedelta(days=4)]
+    if close:
+        parts.append("📝 <b>Still to do</b>\n" + "\n\n".join(safe(projects.in_words(one)) for one in close[:3]))
     return ("\n\n".join(parts), buttons, told) if parts else None
 
 
@@ -163,6 +167,8 @@ def heard(text):
             return tell("I'm a bit bare. Ask me for something.")
         return tell("\n".join(f"• <b>{safe(p['name'])}</b>: {safe(p['does'])}" for p in worn),
                     [[(f"Pull {p['name']}"[:40], f"pull:{p['id']}")] for p in worn[::-1][:8]])
+    if word == "/left":
+        return tell(safe(projects.what_is_left()))
     if word == "/vet":
         link = grandma.research.LINK.search(rest)
         job = grandma.check(rest.replace(link[0], " ") if link else rest, link and link[0])
@@ -303,7 +309,7 @@ def connect(chat, door):
         book.write()
     if door:
         call("setWebhook", url=door, secret_token=secret, allowed_updates=["message", "callback_query"], max_connections=1, drop_pending_updates=True)
-    call("setMyCommands", commands=[{"command": "new", "description": "Hackathons I found"}, {"command": "vet", "description": "Check an idea"},
+    call("setMyCommands", commands=[{"command": "new", "description": "Hackathons I found"}, {"command": "vet", "description": "Check an idea"}, {"command": "left", "description": "What is left to do"},
                                     {"command": "patches", "description": "What I'm wearing"}])
     tell(HELLO)
     return {"ok": True}
