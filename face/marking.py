@@ -72,6 +72,20 @@ def speech_problem(say):
     return None
 
 
+def memory_problem(given, out):
+    """Asking must never change what is remembered."""
+    if given["request"].get("doing") == "ask" and given["notes"] and out["notes"] != given["notes"]:
+        return f'"doing" was "ask", yet it changed the notes to {json.dumps(out["notes"], ensure_ascii=False)}'
+    return None
+
+
+def problem(given, run, keys):
+    if not run["ok"]:
+        return f'it crashed: {run["why"]}'
+    out = run["out"]
+    return shape_problem(out, keys) or speech_problem(out["say"]) or memory_problem(given, out)
+
+
 def next_day(examples, runs):
     """Runs that hand a patch the notes it wrote itself, an hour later. Empty if it keeps no notes."""
     again = []
@@ -88,7 +102,7 @@ def next_day_faults(again, runs, keys):
     """We can't know the right answers here, only that it must still run and make sense."""
     faults = []
     for given, run in zip(again, runs):
-        wrong = f'it crashed: {run["why"]}' if not run["ok"] else shape_problem(run["out"], keys) or speech_problem(run["out"]["say"])
+        wrong = problem(given, run, keys)
         if wrong:
             faults.append(f"Given {json.dumps(given, ensure_ascii=False)}, where the notes are ones this program wrote itself, {wrong}")
     return "\n".join(faults[:2])
@@ -99,7 +113,7 @@ def mark(examples, runs, keys):
     rows, faults = [], []
     for example, run in zip(examples, runs):
         out = run.get("out")
-        broken = f'it crashed: {run["why"]}' if not run["ok"] else shape_problem(out, keys) or speech_problem(out["say"])
+        broken = problem(example["given"], run, keys)
         right = broken is None and same(example["answer"], out["answer"])
         rows.append({"about": example["about"], "given": example["given"], "expected": example["answer"],
                      "got": out["answer"] if broken is None else None, "said": out["say"] if broken is None else "",

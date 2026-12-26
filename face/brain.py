@@ -44,6 +44,12 @@ def slots(fields):
     return form(**{field["name"]: slot(field) for field in fields})
 
 
+# Added by us, not by the model, to every patch that keeps records. Left to itself the model sometimes
+# forgot the difference, and "how long since I stood up?" was filed as standing up.
+DOING = {"name": "doing", "kind": "choice", "options": ["record", "ask"],
+         "about": "record: they are reporting something that happened or should be saved. ask: any question, or wanting to hear what is saved"}
+
+
 def many(item):
     return {"type": "ARRAY", "items": item}
 
@@ -142,10 +148,11 @@ Plan ONE patch for this request:
 
 "possible": false if it needs the internet, live data, sending messages, or acting on its own later. Reading "deadlines", using "now" and remembering through "notes" are all fine.
 "why_not": if not possible, one short plain sentence to the person. Otherwise "".
+"keeps_records": true if the person tells it things over time and asks about them later (a log, a counter, a list, a tracker).
 "name": two or three plain words, sentence case.
 "does": one sentence starting with a verb, saying exactly which requests it handles.
 "fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. If they might mention how many ("I drank 2 cups"), there must be a number field for it, and the rules say what a missing number means (usually 1). Empty if nothing is needed. Kinds:
-  choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). If the tool can both record something and answer questions about it, it MUST have a choice field that says which, such as ["record", "ask"].
+  choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). Never add a choice for recording or asking: when "keeps_records" is true, a field called "doing" with "record" or "ask" is added for you.
   time: {WALL}. If the time can be somewhere else, add a zone field.
   zone: a time zone as a place name.
   number, yes_no, text, list (of short texts, never numbers).
@@ -155,8 +162,12 @@ Plan ONE patch for this request:
 "uses_deadlines": whether it needs the person's list of hackathon deadlines.
 "rules": every rule needed to get one right answer: rounding, units, ordering, days between two dates count calendar days (tomorrow is 1), "this week" and "soon" mean the next 7 days from "now" (not the calendar week), how time zones are treated (use place-based zones, so daylight saving is right), and what happens when something is missing (the answer key is null).
 "picture": the closest picture.""",
-                 form(possible=YES, why_not=TEXT, name=TEXT, does=TEXT, fields=many(field), answer_keys=many(field),
+                 form(possible=YES, why_not=TEXT, keeps_records=YES, name=TEXT, does=TEXT, fields=many(field), answer_keys=many(field),
                       notes_shape=TEXT, uses_deadlines=YES, rules=TEXT, picture={"type": "STRING", "enum": PICTURES}))
+    if made["keeps_records"]:
+        made["fields"] = [DOING] + [f for f in made["fields"] if f["name"] != "doing" and "ask" not in f["options"]]
+        made["rules"] += (' When "doing" is "ask", the notes must come back exactly as they were given, and the answer comes from the notes.'
+                          ' When it is "record", the answer already includes what was just recorded.')
     for group in ("fields", "answer_keys"):
         names = [f["name"] for f in made[group]]
         if len(set(names)) != len(names) or not all(re.fullmatch(r"[a-z][a-z0-9_]{0,40}", n) for n in names):
@@ -194,7 +205,7 @@ Write exactly three examples that check a program built from this plan. You are 
 - "deadlines": some invented ones if the plan uses them, otherwise [].
 - "working": work the answer out step by step, showing the sums. Check it once more.
 - "answer": only what the working ended with, following the rules. null where something is unknown.
-Make the three answers different from each other. One example should be a tricky but fair case. Use easy inputs whose answers you can be certain of.""",
+Make the three answers different from each other. One example should be a tricky but fair case. If there is a "doing" field, one example records and two ask, with notes already filled in. Use easy inputs whose answers you can be certain of.""",
                  many(form(**parts)), temperature=temperature)
     ready = []
     for row in rows[:3]:
@@ -231,7 +242,7 @@ Write the program. Python 3.14, standard library only.
 - "say" must state the result itself, with the real values in it, and name every item of a list, with when each deadline is due. Leave out what is unknown, or say plainly that you don't know it. If something is missing, "say" asks for it.
 - A key of kind items is a list where every entry is exactly {ITEM}. A list key holds texts only.
 - Times in "request" arrive as {WALL}. Give times in "answer" the same way.
-- "say" is written for the ear: "3:59 in the morning", not an ISO time.
+- "say" is written for the ear: "9 in the evening on Tuesday", "3:59 in the morning", never an ISO time or a 24-hour clock.
 - Always print "notes": the updated memory, or the one you were given if nothing changed.
 - Use zoneinfo with place names for time zones (PST and PT mean America/Los_Angeles, EST and ET America/New_York, WAT Africa/Lagos).
 - "now" has an offset and wall-clock times don't. Before comparing, put both in Africa/Lagos time. Never subtract a time with a zone from one without.

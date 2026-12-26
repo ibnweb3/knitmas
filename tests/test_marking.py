@@ -7,7 +7,7 @@ from marking import mark, next_day, next_day_faults, same  # noqa: E402
 
 
 def example(answer):
-    return {"about": "x", "given": {}, "answer": {"n": answer}}
+    return {"about": "x", "given": {"request": {}, "notes": {}}, "answer": {"n": answer}}
 
 
 def run(answer, say=None):
@@ -54,6 +54,12 @@ class Mark(unittest.TestCase):
     def test_computer_talk_fails(self):
         self.assertFalse(mark(self.tests, [run(1), run(2), run(3, "You last ate None minutes ago")], ["n"])[0])
         self.assertTrue(mark(self.tests, [run(1), run(2), run(3, "None of them are due.")], ["n"])[0])
+
+    def test_asking_must_not_change_notes(self):
+        asked = {**example(3), "given": {"request": {"doing": "ask"}, "notes": {"stood": "09:00"}}}
+        self.assertFalse(mark([*self.tests[:2], asked], [run(1), run(2), run(3)], ["n"])[0])
+        kept = {"ok": True, "out": {**run(3)["out"], "notes": {"stood": "09:00"}}}
+        self.assertTrue(mark([*self.tests[:2], asked], [run(1), run(2), kept], ["n"])[0])
 
     def test_extra_key_fails(self):
         odd = {"ok": True, "out": {"answer": {"n": 3, "z": 1}, "say": "3", "notes": {}}}
