@@ -2,11 +2,14 @@
 import json
 import mimetypes
 import os
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import book
 import grandma
+import hunt
+import phone
 import services
 from services import Trouble
 
@@ -28,7 +31,8 @@ def state():
     pages = book.pages
     return {"worn": pages["worn"], "patches": pages["patches"], "present": pages["present"],
             "night": pages["night"], "pulls": pages["pulls"][-20:], "diary": pages["diary"][-30:][::-1],
-            "deadlines": len(book.coming_deadlines()), "job": grandma.job and grandma.job.view()}
+            "deadlines": len(book.coming_deadlines()),
+            "hackathons": hunt.open_now(), "hunted": pages["hunted"], "checked": pages["checked"][::-1], "job": grandma.job and grandma.job.view()}
 
 
 def check(_):
@@ -48,6 +52,10 @@ def unwrap(body):
 
 
 def night(_):
+    try:
+        hunt.hunt()
+    except Trouble as trouble:  # no list tonight is no reason not to knit
+        print(f"hunting failed: {trouble}", flush=True)
     this, thread = grandma.night()
     thread.join()
     if this.error:
@@ -68,6 +76,10 @@ ACTIONS = {
     "/api/check": check,
     "/api/cancel": cancel,
     "/api/deadlines": deadlines,
+    "/api/vet": lambda body: {"job": grandma.check(body.get("idea"), body.get("link"), body.get("rules")).view()},
+    "/api/hunt": lambda _: {"new": len(hunt.hunt()[0])},
+    "/api/morning": lambda _: phone.send_morning(),
+    "/api/phone": lambda body: phone.connect(body["chat"], body.get("door")) if "chat" in body else {"callers": phone.callers()},
 }
 
 
@@ -135,4 +147,7 @@ class Page(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     book.FILE.parent.mkdir(parents=True, exist_ok=True)
-    ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "8080"))), Page).serve_forever()
+    port = int(os.environ.get("PORT", "8080"))
+    if services.TELEGRAM:
+        threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", port + 1), phone.Door).serve_forever, daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0", port), Page).serve_forever()
