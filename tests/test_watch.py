@@ -84,6 +84,7 @@ class Watching(unittest.TestCase):
 
     def test_leaves_out_what_the_person_did_not_write(self):
         self.chat(person("real", 60), worked(r"C:\Users\me\Work\Hack\a"), person("<task-notification>x</task-notification>", 50),
+                  person("[INCOMING BAND MESSAGE] do this", 50),
                   person("a summary", 50, isCompactSummary=True), person("a helper", 50, isSidechain=True), person("a robot", 50, entrypoint="sdk-cli"),
                   person("<system-reminder>hidden</system-reminder>typed", 40))
         self.assertEqual(self.read()[0], ["real", "typed"])

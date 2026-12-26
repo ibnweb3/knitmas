@@ -78,6 +78,9 @@ def folders_in(text):
     return Counter(filter(None, map(folder_of, ANY_PATH.findall(text))))
 
 
+NOT_TYPED = re.compile(r"<|\[INCOMING |\[Request interrupted|## Your mandate|Read \.antigravity-task\.md")  # put there by an app or another agent
+
+
 class Turn:
     """One message from the person, and where the work after it happened."""
     def __init__(self, at, said):
@@ -127,7 +130,7 @@ def claude_chat(file):
             said = inside if isinstance(inside, str) else "\n".join(
                 part.get("text", "") for part in inside or [] if isinstance(part, dict) and part.get("type") == "text")
             said = re.sub(r"<(system-reminder|pasted_content)\b.*?</\1[^>]*>", "", said, flags=re.S).strip()
-            if said and not said.startswith("<") and line.get("timestamp"):
+            if said and not NOT_TYPED.match(said) and line.get("timestamp"):
                 start = start or folder_of(str(line.get("cwd", "")))
                 turns.append(Turn(when(line["timestamp"]), said))
         elif line.get("type") == "assistant" and turns:
@@ -143,7 +146,7 @@ def antigravity_chat(file):
     for line in lines_of(file):
         if line.get("type") == "USER_INPUT" and line.get("created_at"):
             said = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", str(line.get("content", "")), re.S)
-            if said and said[1].strip():
+            if said and said[1].strip() and not NOT_TYPED.match(said[1].strip()):
                 turns.append(Turn(when(line["created_at"]), said[1].strip()))
         elif line.get("tool_calls") and turns:
             calls = json.dumps(line["tool_calls"], ensure_ascii=False).replace("\\\\", "\\")
