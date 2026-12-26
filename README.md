@@ -24,9 +24,13 @@ She gets uglier as she gets more useful.
 
 **She checks ideas, harshly.** Give her an idea and a link to the event, or paste the rules. She reads the page, searches GitHub and Hacker News, and marks eight things pass, fail or not yet. The model may only point at words. Plain code checks that those words are really on the page or in your idea, and gives the mark. No proof means "not yet". One mark she can never give alone: whether a real person likes it.
 
-**She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, and what is due within two days. She answers one person only.
+**She writes your form answers.** Paste a submission form's questions, and she answers them from your project notes. Plain code counts the letters against each limit and flags every number and link that isn't in your notes. What she doesn't know, she leaves empty and asks you for. She can still put your facts badly, so read the answers. She never sends a form.
 
-**Your coding agent can tell her things.** Connect Claude Code or Antigravity, and when you ask it for a small job, it leaves her a one-line note. Ask twice, and she may knit a tool for it that night. The agent can also use her tools, and it must ask you before it pulls a thread. See [Connect your agent](#connect-your-agent).
+**She knows what's left.** Ask "what is remaining?" and she lists it for each project: unfinished answers, your own list, and three things people forget. If two projects are due within a week, she asks which one you'll drop.
+
+**She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, what is due within two days, and what is left on projects due within four. She answers one person only.
+
+**Your coding agent can tell her things.** Connect Claude Code or Antigravity, and when you ask it for a small job, it leaves her a one-line note. Ask twice, and she may knit a tool for it that night. The agent can also use her tools, see what is left on your projects and tick things off, and it must ask you before it pulls a thread. See [Connect your agent](#connect-your-agent).
 
 ## Why it runs on two Sprites
 An agent that writes its own tools will sooner or later write a bad one. So the part that thinks and the part that runs the tools are different computers.
