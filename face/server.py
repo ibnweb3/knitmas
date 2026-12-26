@@ -10,6 +10,7 @@ import book
 import grandma
 import hunt
 import phone
+import projects
 import services
 from services import Trouble
 
@@ -32,7 +33,8 @@ def state():
     return {"worn": pages["worn"], "patches": pages["patches"], "present": pages["present"],
             "night": pages["night"], "pulls": pages["pulls"][-20:], "diary": pages["diary"][-30:][::-1],
             "deadlines": len(book.coming_deadlines()),
-            "hackathons": hunt.open_now(), "hunted": pages["hunted"], "checked": pages["checked"][::-1], "job": grandma.job and grandma.job.view()}
+            "hackathons": hunt.open_now(), "hunted": pages["hunted"], "checked": pages["checked"][::-1],
+            "projects": projects.view(), "job": grandma.job and grandma.job.view()}
 
 
 def check(_):
@@ -78,6 +80,11 @@ ACTIONS = {
     "/api/cancel": cancel,
     "/api/deadlines": deadlines,
     "/api/vet": lambda body: {"job": grandma.check(body.get("idea"), body.get("link"), body.get("rules")).view()},
+    "/api/project": projects.save,
+    "/api/forget": lambda body: projects.forget(body.get("id")),
+    "/api/todo": lambda body: projects.tick(body.get("id"), body.get("text"), body.get("done") is True),
+    "/api/answers": lambda body: {"job": grandma.draft(body.get("id"), body.get("form")).view()},
+    "/api/answer": lambda body: projects.rewrite(body.get("id"), body.get("number"), body.get("text"), body.get("fine") is True),
     "/api/hunt": lambda _: {"new": len(hunt.hunt()[0])},
     "/api/morning": lambda _: phone.send_morning(),
     "/api/phone": lambda body: phone.connect(body["chat"], body.get("door")) if "chat" in body else {"callers": phone.callers()},

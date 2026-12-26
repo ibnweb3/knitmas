@@ -1,5 +1,6 @@
 import { $, page, state, busy, api, element, button, tell, setBusy, redraw, refresh, when, watch, again, openPatch, openPresent, confirmPull } from "/page.js";
 import { drawDesk, openChecked, hackathonRow } from "/desk.js";
+import { drawProjects, openProject } from "/projects.js";
 
 page.controls = ["send", "talk", "thread", "vet-send"];
 let soundOn = false, audio = null;
@@ -18,6 +19,11 @@ page.speak = async function speak(text) {
 };
 
 page.finished = job => {
+  if (job.kind === "answers") {
+    tell(job.result.say, { buttons: [button("See the answers", () => openProject(job.result.project))] });
+    openProject(job.result.project);
+    return true;
+  }
   if (job.kind !== "vet" && job.kind !== "read") return false;
   tell(job.result.say, { buttons: [button("See why", () => openChecked(job.result))] });
   openChecked(job.result);
@@ -26,8 +32,9 @@ page.finished = job => {
 
 page.drawn = function drawDiary() {
   drawDesk();
+  drawProjects();
   $("diary").hidden = !state.diary.length;
-  const how = { head: "in her head", patch: "with a patch", broken: "a patch broke", pile: "from the reading pile", agent: "told by your agent" };
+  const how = { head: "in her head", patch: "with a patch", broken: "a patch broke", pile: "from the reading pile", agent: "told by your agent", left: "from your projects" };
   $("entries").replaceChildren(...state.diary.map(entry => {
     const row = element("li"), text = element("div");
     text.append(element("strong", entry.said), element("p", entry.answer));

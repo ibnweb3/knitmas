@@ -94,9 +94,11 @@ pre { background: var(--ink); color: var(--paper); padding: 1rem; border-radius:
 
 /* Hackathons and ideas */
 .talk > details.paper { margin-top: 1.75rem; }
-#vet-form { display: grid; gap: .5rem; margin-top: 1rem; }
-#vet-form label { font-weight: 700; margin-top: .5rem; }
-#vet-form button { justify-self: start; margin-top: .75rem; }
+.stack { display: grid; gap: .5rem; margin-top: 1rem; }
+.stack label { font-weight: 700; margin-top: .5rem; }
+.stack button { justify-self: start; margin-top: .75rem; }
+input[type=datetime-local] { width: 100%; }
+.say { white-space: pre-line; }
 textarea { font: 400 1.125rem/1.5 Atkinson, system-ui, sans-serif; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 6px; padding: .7rem .9rem; resize: vertical; width: 100%; box-sizing: border-box; }
 details a, dialog a, .found a { color: var(--red); font-weight: 700; }
 .found { list-style: none; margin: 0; padding: 0; width: 100%; }
@@ -111,6 +113,23 @@ details a, dialog a, .found a { color: var(--red); font-weight: 700; }
 .stamp.fail { background: var(--red); color: #fff; }
 #verdict-fix { background: var(--mustard); border-radius: 6px; padding: 1rem; margin-top: 1rem; }
 #verdict-fix:empty { display: none; }
+
+/* Projects */
+.trouble { color: var(--red); font-weight: 700; margin-top: .75rem; }
+#still-left { list-style: none; margin: 0 0 1rem; padding: 0; }
+#still-left li { border-top: 2px dashed var(--ink); padding: .35rem 0; }
+#still-left label { display: flex; gap: .75rem; align-items: center; min-height: 44px; cursor: pointer; }
+#still-left input { flex: none; width: 1.5rem; min-height: 1.5rem; margin: 0; accent-color: var(--green); }
+#still-left input:checked + span { text-decoration: line-through; }
+#still-left > li:not(:has(label)) { font-weight: 700; padding: .75rem 0; }
+#answers { margin: 0; padding-left: 1.5rem; }
+#answers li { margin-bottom: 1.5rem; }
+#answers label { display: block; font-weight: 700; margin-bottom: .4rem; overflow-wrap: anywhere; }
+#answers .waiting textarea { border-color: var(--red); }
+.under { display: flex; gap: 1rem; justify-content: space-between; align-items: start; margin-top: .4rem; font-variant-numeric: tabular-nums; }
+.waiting .under p { color: var(--red); font-weight: 700; }
+.answer-buttons { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; }
+#project-forget { margin-top: 2rem; }
 
 /* The sweater */
 .patch-spot { cursor: pointer; }

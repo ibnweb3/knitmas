@@ -49,9 +49,22 @@
       </div>
       <p class="small">Start with “knit me” to get a new patch now. Don’t tell her secrets: Google may use what she reads.</p>
     </form>
+    <details class="paper" id="projects-box">
+      <summary>My projects <span id="projects-count"></span></summary>
+      <ul id="projects"></ul>
+      <form id="project-new" class="stack">
+        <label for="project-title">What are you entering?</label>
+        <input id="project-title" type="text" maxlength="80" autocomplete="off" required>
+        <label for="project-due">When is it due, in Nigeria time?</label>
+        <input id="project-due" type="datetime-local">
+        <p id="project-new-trouble" class="trouble" role="alert" hidden></p>
+        <button type="submit" id="project-add">Add it</button>
+        <p class="small">She writes the form answers from your notes and keeps track of what's left. You send the form yourself.</p>
+      </form>
+    </details>
     <details class="paper" id="vet">
       <summary>Check an idea</summary>
-      <form id="vet-form">
+      <form id="vet-form" class="stack">
         <label for="idea">Your idea, in a sentence or two</label>
         <textarea id="idea" name="idea" rows="4" maxlength="2000"></textarea>
         <label for="event">Link to the event, or a post on X about it</label>
@@ -94,6 +107,31 @@
   <p id="verdict-about"></p>
   <ul id="verdict-rows"></ul>
   <div id="verdict-fix"></div>
+</dialog>
+
+<dialog id="project" aria-labelledby="project-name">
+  <form method="dialog"><button class="plain close">Close</button></form>
+  <h2 id="project-name"></h2>
+  <p id="project-when"></p>
+  <p id="project-trouble" class="trouble" role="alert" hidden></p>
+  <h3>What's left</h3>
+  <ul id="still-left"></ul>
+  <form id="todo-form" class="askline">
+    <input id="todo" type="text" maxlength="160" autocomplete="off" required aria-label="Something else to do" placeholder="Record the video">
+    <button type="submit" class="plain">Add</button>
+  </form>
+  <h3 id="answers-title">Form answers</h3>
+  <ol id="answers"></ol>
+  <h3>Write the answers</h3>
+  <form id="draft-form" class="stack">
+    <label for="notes">Your notes: what you built, who it's for, what works, your links</label>
+    <textarea id="notes" rows="7" maxlength="30000"></textarea>
+    <label for="form-text">Paste the form's questions, with their limits</label>
+    <textarea id="form-text" rows="5" maxlength="20000" required spellcheck="false"></textarea>
+    <button type="submit">Write them</button>
+    <p class="small">Google may use what she reads, so leave out secrets. Answers you changed yourself stay as you wrote them.</p>
+  </form>
+  <button type="button" id="project-forget" class="plain">Forget this project</button>
 </dialog>
 
 <dialog id="pull" aria-labelledby="pull-title">

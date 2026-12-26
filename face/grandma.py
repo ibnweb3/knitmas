@@ -8,6 +8,7 @@ import time
 import book
 import brain
 import hunt
+import projects
 import research
 import services
 from marking import mark, next_day, next_day_faults, shape_problem
@@ -151,6 +152,11 @@ def ask(said, fresh=False):
     if picked["wants"] == "find hackathons":
         return look_for_hackathons(said, now)
 
+    if picked["wants"] == "what is left on my projects" and book.pages["projects"]:
+        reply = projects.what_is_left()
+        book.note_in_diary(said, "left", reply)
+        return {"how": "left", "say": reply}
+
     reply = picked["reply"].strip() or "I don't know that one."
     entry = book.note_in_diary(said, "head", reply)
     services.remember("diary", f"d{entry['number']}", said)
@@ -195,6 +201,11 @@ def check(idea, link=None, rules=None):
         raise Trouble("Tell me the idea in a sentence, or give me a link to the event.")
     stages, work = research.read_job(link, rules)
     return begin("read", stages, work)[0]
+
+
+def draft(project, form):
+    stages, work = projects.draft_job(project, form)
+    return begin("answers", stages, work)[0]
 
 
 def use(patch, said, now):

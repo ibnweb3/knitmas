@@ -21,6 +21,7 @@ EMPTY = {
     "hackathons": {},  # Devpost number -> what she saw there
     "hunted": None,    # when she last looked
     "checked": [],     # event pages read and ideas judged
+    "projects": [],    # what you are entering: notes, form answers, and what is left
     "phone": None,     # the one Telegram chat she answers
 }
 lock = threading.RLock()

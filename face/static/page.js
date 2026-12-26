@@ -76,7 +76,7 @@ export function facts(answer) {
   $("facts").hidden = !$("facts").childElementCount;
 }
 
-const LABELS = { head: "In my head, so check it", broken: "That patch broke", pile: "From your reading pile", book: "From my pattern book" };
+const LABELS = { head: "In my head, so check it", broken: "That patch broke", pile: "From your reading pile", left: "From your projects", book: "From my pattern book" };
 
 export function tell(say, { how, patch, file, answer, buttons = [], loud = true } = {}) {
   $("say").textContent = say;
@@ -197,7 +197,8 @@ export function confirmPull(id) {
 // ---------- Long work ----------
 
 const OPENING = { knit: "Needles out. Give me a moment.", again: "I kept the pattern. Hold still.", night: "Let me look back over the diary.", unravel: "There goes the wool…",
-  vet: "Glasses on. Let me be harsh.", read: "Glasses on. Let me read it all." };
+  vet: "Glasses on. Let me be harsh.", read: "Glasses on. Let me read it all.",
+  answers: "Pencil out. Let me write it down." };
 
 export async function start(path, body) {
   setBusy(true);
