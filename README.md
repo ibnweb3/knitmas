@@ -26,6 +26,8 @@ She gets uglier as she gets more useful.
 
 **She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, and what is due within two days. She answers one person only.
 
+**Your coding agent can tell her things.** Connect Claude Code or Antigravity, and when you ask it for a small job, it leaves her a one-line note. Ask twice, and she may knit a tool for it that night. The agent can also use her tools, and it must ask you before it pulls a thread. See [Connect your agent](#connect-your-agent).
+
 ## Why it runs on two Sprites
 An agent that writes its own tools will sooner or later write a bad one. So the part that thinks and the part that runs the tools are different computers.
 
@@ -99,7 +101,15 @@ You need the [Fly CLI](https://fly.io/docs/flyctl/install/), two Sprites, and co
 
 The first Sprite's address asks for your Fly login. Keep it that way: there is no other lock on the page.
 
-Tests: `python tests/test_marking.py` and `tests/test_book.py` run anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
+### Connect your agent
+[agent/knitmas_mcp.py](agent/knitmas_mcp.py) runs on your own computer and uses your Fly login, so her page stays private and there is no key to copy.
+
+- **Claude Code:** `claude mcp add --scope user knitmas -- python /full/path/to/agent/knitmas_mcp.py`
+- **Antigravity:** in `~/.gemini/config/mcp_config.json`, add `{"mcpServers": {"knitmas": {"command": "python", "args": ["/full/path/to/agent/knitmas_mcp.py"]}}}`
+
+She does not read your chats. She gets only the short line the agent writes, and the agent decides when to write one, so it can miss some. Anything that looks like a key or a password is refused before it leaves your computer, but no filter catches everything.
+
+Tests: the `tests/test_*.py` files run anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
 
 For the public copy: create a third Sprite, deny all its outgoing internet, run `OPEN=<third> ./deploy.sh public`, then make its address public.
 
