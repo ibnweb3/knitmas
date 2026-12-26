@@ -17,15 +17,30 @@ Output: {"answer": {...exactly the answer keys in the plan, every time...}, "say
 It has no internet, no files and no other services. "now" is always given in Nigeria time (Africa/Lagos, +01:00)."""
 
 PICTURES = ["calendar", "clock", "chair", "envelope", "coins", "mug", "book", "bell", "tree", "turkey"]
-TYPES = {"text": {"type": "STRING", "nullable": True}, "number": {"type": "NUMBER", "nullable": True},
-         "yes_no": {"type": "BOOLEAN", "nullable": True},
-         "list": {"type": "ARRAY", "items": {"type": "STRING"}, "nullable": True}}
 TEXT, YES = {"type": "STRING"}, {"type": "BOOLEAN"}
+WALL = "a wall-clock time as YYYY-MM-DDTHH:MM, without a zone"
+KINDS = {"text": TEXT, "number": {"type": "NUMBER"}, "yes_no": YES, "choice": TEXT,
+         "time": {"type": "STRING", "description": WALL},
+         "zone": {"type": "STRING", "description": "a place name such as America/Los_Angeles, never PST"},
+         "list": {"type": "ARRAY", "items": TEXT}}
 
 
 def form(**fields):
     """A form the model must fill in, in this order."""
     return {"type": "OBJECT", "properties": fields, "required": list(fields), "propertyOrdering": list(fields)}
+
+
+def slot(field):
+    """The form entry for one planned field. Loose words never reach a patch as loose words."""
+    made = {**KINDS[field["kind"]], "nullable": True}
+    if field["kind"] == "choice":
+        made["enum"] = field["options"]
+    made["description"] = "; ".join(filter(None, (field["about"], made.get("description"))))
+    return made
+
+
+def slots(fields):
+    return form(**{field["name"]: slot(field) for field in fields})
 
 
 def many(item):
@@ -54,22 +69,21 @@ Files in your reading pile:
 {pile}
 
 1. "job": what the person wants done, in a few words.
-2. "patch": the id of the patch whose description covers exactly this job, or "none". Sharing a topic or a word is not enough: "I just stood up" is not a job for a deadlines tool.
+2. "patch": the id of the patch whose description covers exactly this job, or "none". If one covers it, choose it even when you could work the answer out yourself: the patch was tested and you weren't. Sharing a topic or a word is not enough: "I just stood up" is not a job for a deadlines tool.
 3. "patch_really_does_this": true only if running that patch would fully answer them.
 4. "file": the exact name of a file they are asking about, or "none".
-5. "reply": if no patch and no file fits, answer them yourself, correctly and briefly, with the actual result in it. You can't remember things, send things or set reminders, so never say you have. Otherwise leave it empty.""",
+5. "reply": if no patch and no file fits, answer them yourself, correctly and briefly, with the actual result in it. You can't remember things, send things or set reminders, so never say you have. You know nothing about this person's day, so if the answer depends on something they haven't told you, say you don't know it and that they can ask you to knit a patch for it. Never make up a fact about them. Otherwise leave it empty.""",
                  form(job=TEXT, patch=TEXT, patch_really_does_this=YES, file=TEXT, reply=TEXT))
 
 
 def fill(said, patch, now):
     """Turn a sentence into the fields a patch expects."""
-    fields = {f["name"]: {**TYPES[f["kind"]], "description": f["about"]} for f in patch["plan"]["fields"]}
-    if not fields:
+    if not patch["plan"]["fields"]:
         return {}
-    return think(f"""Fill in this form from what the person said. Copy their meaning exactly. Use null for anything they didn't say; never guess.
+    return think(f"""Fill in this form from what the person said. Copy their meaning exactly. Use null for anything they didn't say; never guess. "Today" and a missing year come from the current time.
 It is {now} (Nigeria time).
 Tool: {patch["name"]}. {patch["does"]}
-The person said: {show(said)}""", form(**fields), temperature=0)
+The person said: {show(said)}""", slots(patch["plan"]["fields"]), temperature=0)
 
 
 def read_aloud(said, name, text):
@@ -101,7 +115,7 @@ Greetings, chat, opinions and things that need the internet don't count.
 
 def plan(asked):
     field = form(name={"type": "STRING", "description": "snake_case"},
-                 kind={"type": "STRING", "enum": list(TYPES)}, about=TEXT)
+                 kind={"type": "STRING", "enum": list(KINDS)}, options=many(TEXT), about=TEXT)
     made = think(f"""{RULES}
 
 Plan ONE patch for this request:
@@ -111,8 +125,12 @@ Plan ONE patch for this request:
 "why_not": if not possible, one short plain sentence to the person. Otherwise "".
 "name": two or three plain words, sentence case.
 "does": one sentence starting with a verb, saying exactly which requests it handles.
-"fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. Use yes_no fields or one text field for different actions, such as recording or asking. Empty if nothing is needed.
-"answer_keys": one to four facts the answer always contains. These are data, never sentences: a number, a time like "2026-12-28 09:00", a short label, or a list of short names. Never two keys for the same fact.
+"fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. Empty if nothing is needed. Kinds:
+  choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). If the tool can both record something and answer questions about it, it MUST have a choice field that says which, such as ["record", "ask"].
+  time: {WALL}. If the time can be somewhere else, add a zone field.
+  zone: a time zone as a place name.
+  number, yes_no, text, list (of short texts).
+"answer_keys": one to four facts the answer always contains. These are data, never sentences or phrases. Times are kind time. A length of time is a number, with the unit in its name: minutes_ago, days_left. Never two keys for the same fact.
 "notes_shape": exactly what it remembers between runs and how it is stored, with an example, or "nothing".
 "uses_deadlines": whether it needs the person's list of hackathon deadlines.
 "rules": every rule needed to get one right answer: rounding, units, ordering, what counts as "this week", how time zones are treated (use place-based zones, so daylight saving is right), and what happens when something is missing (the answer key is null).
@@ -123,6 +141,11 @@ Plan ONE patch for this request:
         names = [f["name"] for f in made[group]]
         if len(set(names)) != len(names) or not all(re.fullmatch(r"[a-z][a-z0-9_]{0,40}", n) for n in names):
             raise Trouble("I drew the pattern wrong. Ask me again.")
+        for field in made[group]:
+            if field["kind"] != "choice":
+                field["options"] = []
+            elif not field["options"]:
+                field["kind"] = "text"
     if made["possible"] and not made["answer_keys"]:
         raise Trouble("I drew the pattern wrong. Ask me again.")
     return made
@@ -135,12 +158,10 @@ def outline(made):
 
 def examples(made, now, temperature=0.2):
     """Three examples with expected answers, written without sight of any code."""
-    request = form(**{f["name"]: TYPES[f["kind"]] for f in made["fields"]}) if made["fields"] else None
-    answer = form(**{f["name"]: TYPES[f["kind"]] for f in made["answer_keys"]})
     parts = {"about": TEXT, "now": TEXT, "notes": TEXT, "deadlines": many(form(name=TEXT, due=TEXT))}
-    if request:
-        parts["request"] = request
-    parts |= {"working": TEXT, "answer": answer}
+    if made["fields"]:
+        parts["request"] = slots(made["fields"])
+    parts |= {"working": TEXT, "answer": slots(made["answer_keys"])}
     rows = think(f"""{RULES}
 
 THE PLAN
@@ -188,6 +209,7 @@ Write the program. Python 3.14, standard library only.
 - Any field in "request" can be null or missing. Notes can be {{}}. Neither may crash it.
 - "answer" always has exactly the plan's answer keys, with null for unknown. Data only, no sentences.
 - "say" must state the result itself, with the real values in it, and name every item of a list. If something is missing, "say" asks for it.
+- Times in "request" arrive as {WALL}. Give times in "answer" the same way.
 - "say" is written for the ear: "3:59 in the morning", not an ISO time.
 - Always print "notes": the updated memory, or the one you were given if nothing changed.
 - Use zoneinfo with place names for time zones (PST and PT mean America/Los_Angeles, EST and ET America/New_York, WAT Africa/Lagos).

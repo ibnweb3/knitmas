@@ -8,10 +8,10 @@ FACE="${FACE:-purl-face}" BODY="${BODY:-purl-body}"
 SERVICE="${SERVICE:-http}" PORT="${PORT:-8080}"   # "http" is the one the page's address shows
 FOLDER="${FOLDER:-/srv/knitmas}"
 
-send() {  # send <sprite> <folder>
+send() {  # send <sprite> <code folder> <memory folder>
   tar cf - --exclude=__pycache__ -C "$2" . | "$FLY" sprites exec -s "$1" -- bash -c \
-    "sudo rm -rf /opt/knitmas.new && sudo mkdir -p /opt/knitmas.new $FOLDER && sudo tar xf - --no-same-owner -C /opt/knitmas.new \
-     && sudo rm -rf /opt/knitmas && sudo mv /opt/knitmas.new /opt/knitmas && sudo chown sprite: $FOLDER"
+    "sudo rm -rf /opt/knitmas.new && sudo mkdir -p /opt/knitmas.new $3 && sudo tar xf - --no-same-owner -C /opt/knitmas.new \
+     && sudo rm -rf /opt/knitmas && sudo mv /opt/knitmas.new /opt/knitmas && sudo chown sprite: $3"
 }
 
 register() {  # register <sprite> <service>, with the service as JSON on standard input
@@ -20,17 +20,18 @@ register() {  # register <sprite> <service>, with the service as JSON on standar
 }
 
 if [[ "${1:-body}" == body ]]; then
-  send "$BODY" body
-  # The grant is the only way in: just the face may talk to the body.
+  send "$BODY" body /srv/knitmas
   register "$BODY" needles <<JSON
 {"process": {"shell": "/usr/bin/python3 /opt/knitmas/needles.py", "env": {"PORT": "8090"}},
- "endpoint": {"port": 8090, "protocol": "http"}, "restart": "always",
- "grants": [{"id": "face-to-needles", "scope": "org", "source": {"labels_all": ["sprite.cluster:default", "sprite.sprite:$FACE"]}}]}
+ "endpoint": {"port": 8090, "protocol": "http"}, "restart": "always"}
 JSON
+  # The grant is the only way in: just the face may talk to the body.
+  "$FLY" sprites grants get face-to-needles --service needles >/dev/null 2>&1 ||
+    "$FLY" sprites grants create face-to-needles --source "$FACE" --target "$BODY/needles"
 fi
 
 if [[ "${1:-face}" == face ]]; then
-  send "$FACE" face
+  send "$FACE" face "$FOLDER"
   settings=$(sed -nE 's/^(KNIT_[A-Z_]+)=(.*)$/"\1": "\2",/p' .env)
   register "$FACE" "$SERVICE" <<JSON
 {"process": {"shell": "/usr/bin/python3 /opt/knitmas/server.py",

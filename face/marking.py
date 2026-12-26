@@ -1,5 +1,22 @@
 """Marks a patch's test runs. Plain rules, no AI, so she can't talk herself into a pass."""
 import json
+from datetime import datetime
+
+
+def as_time(value):
+    """A full date and time, or None. "2026-12-28 09:00" and "2026-12-28T09:00:12+01:00" both count."""
+    if not isinstance(value, str) or len(value) < 16:
+        return None
+    try:
+        return datetime.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
+def same_time(one, other):
+    if one.tzinfo is None or other.tzinfo is None:
+        one, other = one.replace(tzinfo=None), other.replace(tzinfo=None)
+    return abs((one - other).total_seconds()) < 60
 
 
 def plain(value):
@@ -9,6 +26,9 @@ def plain(value):
 
 
 def same(expected, got):
+    times = as_time(expected), as_time(got)
+    if all(times):
+        return same_time(*times)
     expected, got = plain(expected), plain(got)
     if isinstance(expected, bool) or isinstance(got, bool):
         return expected is got

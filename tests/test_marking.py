@@ -19,6 +19,11 @@ class Same(unittest.TestCase):
         self.assertTrue(same("Due Friday.", "due  friday"))
         self.assertTrue(same(10, 10.004))
 
+    def test_times(self):
+        self.assertTrue(same("2026-12-28T09:00", "2026-12-28 09:00:30"))
+        self.assertTrue(same("2026-12-28T09:00:00+01:00", "2026-12-28T08:00:00+00:00"))
+        self.assertFalse(same("2026-12-28T09:00", "2026-12-28T10:00"))
+
     def test_does_not_forgive_wrong_things(self):
         self.assertFalse(same(10, 11))
         self.assertFalse(same(True, 1))
