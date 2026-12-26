@@ -86,7 +86,7 @@ def think(prompt, shape=None, first=MAIN, temperature=0.2):
         if turn == 2:
             time.sleep(25)
         try:
-            raw = send(f"{GEMINI}/v1beta/models/{model}:generateContent", body, timeout=45, name="My thinking")
+            raw = send(f"{GEMINI}/v1beta/models/{model}:generateContent", body, timeout=20, name="My thinking")
             text = "".join(part.get("text", "") for part in json.loads(raw)["candidates"][0]["content"]["parts"])
             return json.loads(text) if shape else text
         except Trouble as trouble:

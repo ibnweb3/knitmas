@@ -49,6 +49,9 @@ def slots(fields):
 DOING = {"name": "doing", "kind": "choice", "options": ["record", "ask"],
          "about": "record: they are reporting something that happened or should be saved. ask: any question, or wanting to hear what is saved"}
 
+WHEN = {"name": "happened_at", "kind": "time", "options": [],
+        "about": "when the thing they are reporting happened, only if they said when. null means right now"}
+
 
 def many(item):
     return {"type": "ARRAY", "items": item}
@@ -152,7 +155,7 @@ Plan ONE patch for this request:
 "name": two or three plain words, sentence case.
 "does": one sentence starting with a verb, saying exactly which requests it handles.
 "fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. If they might mention how many ("I drank 2 cups"), there must be a number field for it, and the rules say what a missing number means (usually 1). Empty if nothing is needed. Kinds:
-  choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). Never add a choice for recording or asking: when "keeps_records" is true, a field called "doing" with "record" or "ask" is added for you.
+  choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). Never add a choice for recording or asking: when "keeps_records" is true, two fields are added for you: "doing" (record or ask) and "happened_at" (when it happened).
   time: {WALL}. If the time can be somewhere else, add a zone field.
   zone: a time zone as a place name.
   number, yes_no, text, list (of short texts, never numbers).
@@ -165,9 +168,11 @@ Plan ONE patch for this request:
                  form(possible=YES, why_not=TEXT, keeps_records=YES, name=TEXT, does=TEXT, fields=many(field), answer_keys=many(field),
                       notes_shape=TEXT, uses_deadlines=YES, rules=TEXT, picture={"type": "STRING", "enum": PICTURES}))
     if made["keeps_records"]:
-        made["fields"] = [DOING] + [f for f in made["fields"] if f["name"] != "doing" and "ask" not in f["options"]]
+        made["fields"] = [DOING, WHEN] + [f for f in made["fields"] if f["name"] not in ("doing", "happened_at") and "ask" not in f["options"]
+                                           and f["kind"] != "time"]
         made["rules"] += (' When "doing" is "ask", the notes must come back exactly as they were given, and the answer comes from the notes.'
-                          ' When it is "record", the answer already includes what was just recorded.')
+                          ' When it is "record", the answer already includes what was just recorded, '
+                          'dated by "happened_at", or by "now" if that is null.')
     for group in ("fields", "answer_keys"):
         names = [f["name"] for f in made[group]]
         if len(set(names)) != len(names) or not all(re.fullmatch(r"[a-z][a-z0-9_]{0,40}", n) for n in names):
