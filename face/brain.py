@@ -125,7 +125,7 @@ Plan ONE patch for this request:
 "why_not": if not possible, one short plain sentence to the person. Otherwise "".
 "name": two or three plain words, sentence case.
 "does": one sentence starting with a verb, saying exactly which requests it handles.
-"fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. Empty if nothing is needed. Kinds:
+"fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. If they might mention how many ("I drank 2 cups"), there must be a number field for it, and the rules say what a missing number means (usually 1). Empty if nothing is needed. Kinds:
   choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). If the tool can both record something and answer questions about it, it MUST have a choice field that says which, such as ["record", "ask"].
   time: {WALL}. If the time can be somewhere else, add a zone field.
   zone: a time zone as a place name.
@@ -133,7 +133,7 @@ Plan ONE patch for this request:
 "answer_keys": one to four facts the answer always contains. These are data, never sentences or phrases. Times are kind time. A length of time is a number, with the unit in its name: minutes_ago, days_left. Never two keys for the same fact.
 "notes_shape": exactly what it remembers between runs and how it is stored, with an example, or "nothing".
 "uses_deadlines": whether it needs the person's list of hackathon deadlines.
-"rules": every rule needed to get one right answer: rounding, units, ordering, what counts as "this week", how time zones are treated (use place-based zones, so daylight saving is right), and what happens when something is missing (the answer key is null).
+"rules": every rule needed to get one right answer: rounding, units, ordering, days between two dates count calendar days (tomorrow is 1), "this week" and "soon" mean the next 7 days from "now" (not the calendar week), how time zones are treated (use place-based zones, so daylight saving is right), and what happens when something is missing (the answer key is null).
 "picture": the closest picture.""",
                  form(possible=YES, why_not=TEXT, name=TEXT, does=TEXT, fields=many(field), answer_keys=many(field),
                       notes_shape=TEXT, uses_deadlines=YES, rules=TEXT, picture={"type": "STRING", "enum": PICTURES}))

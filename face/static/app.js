@@ -144,14 +144,17 @@ function drawDiary() {
 
 // ---------- The thread ----------
 
-const REST = { x: 468, y: 646 };  // in the sweater's own measurements
+const REST = { x: 566, y: 612 };  // in the sweater's own measurements
 let yarnAt = REST;
 
 function placeThread(point) {
   const svg = sweater.querySelector("svg");
   if (!svg || $("thread").hidden) return;
   yarnAt = point;
-  const d = `M416 618Q${(416 + point.x) / 2} ${Math.max(618, point.y) + 26} ${point.x} ${point.y}`;
+  // Slack wool hangs in a loop, and the loop straightens as it is pulled.
+  const slack = Math.max(0, 1 - Math.hypot(point.x - REST.x, point.y - REST.y) / 110) * 62;
+  const middle = (416 + point.x) / 2, low = Math.max(612, point.y) + slack;
+  const d = `M416 612C${416 + slack / 3} ${low} ${middle - slack} ${low + slack / 3} ${middle} ${(612 + point.y) / 2 + slack * .55}S${point.x - slack / 2} ${point.y + slack} ${point.x} ${point.y}`;
   svg.querySelector("#yarn").setAttribute("d", d);
   svg.querySelector("#yarn-top").setAttribute("d", d);
   const at = new DOMPoint(point.x, point.y).matrixTransform(svg.getScreenCTM());
@@ -202,6 +205,7 @@ const OPENING = { knit: "Needles out. Give me a moment.", again: "I kept the pat
 
 async function start(path, body) {
   setBusy(true);
+  tell(OPENING[path.split("/").pop()], { loud: false });
   try { await watch((await api(path, body)).job); }
   catch (error) { tell(error.message); }
   setBusy(false);
