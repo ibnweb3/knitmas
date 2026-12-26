@@ -157,6 +157,18 @@ def ask(said, fresh=False):
     return {"how": "head", "say": reply, "said": said}
 
 
+def notice(said, by):
+    """A job a coding agent did for you. It counts as asked, so the night can turn it into a patch."""
+    said, by = " ".join(str(said or "").split()), " ".join(str(by or "").split())[:40] or "an agent"
+    if not said:
+        raise Trouble("Say something first.")
+    if len(said) > 200:
+        raise Trouble("That's a scarf, not a sentence. Shorter, please.")
+    entry = book.note_in_diary(said, "agent", f"Done by {by}.")
+    services.remember("diary", f"d{entry['number']}", said)
+    return {"number": entry["number"]}
+
+
 def look_for_hackathons(said, now):
     """Answered in her head for now. Ask twice and the night turns it into a patch."""
     if hunt.is_stale():

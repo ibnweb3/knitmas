@@ -27,7 +27,7 @@ page.finished = job => {
 page.drawn = function drawDiary() {
   drawDesk();
   $("diary").hidden = !state.diary.length;
-  const how = { head: "in her head", patch: "with a patch", broken: "a patch broke", pile: "from the reading pile" };
+  const how = { head: "in her head", patch: "with a patch", broken: "a patch broke", pile: "from the reading pile", agent: "told by your agent" };
   $("entries").replaceChildren(...state.diary.map(entry => {
     const row = element("li"), text = element("div");
     text.append(element("strong", entry.said), element("p", entry.answer));

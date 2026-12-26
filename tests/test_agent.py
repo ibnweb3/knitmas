@@ -1,0 +1,108 @@
+"""The bridge for coding agents, with her side faked, and the diary entry it leaves."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+os.environ.setdefault("KNIT_HOME", tempfile.mkdtemp())
+HERE = Path(__file__).parent.parent
+sys.path[:0] = [str(HERE / "agent"), str(HERE / "face")]
+import book  # noqa: E402
+import grandma  # noqa: E402
+import knitmas_mcp as bridge  # noqa: E402
+from services import Trouble  # noqa: E402
+
+STATE = {"worn": ["a", "b"], "patches": {"a": {"id": "a", "name": "Fitter", "does": "Cuts"}, "b": {"id": "b", "name": "Clock", "does": "Tells"}},
+         "present": None, "night": None, "job": None, "hackathons": [], "diary": []}
+
+
+def use(name, **given):
+    result = bridge.answer({"method": "tools/call", "params": {"name": name, "arguments": given}}, {"name": "claude-code"})
+    return result["content"][0]["text"], result["isError"]
+
+
+class Notes(unittest.TestCase):
+    def test_sends_the_job_and_who_did_it(self):
+        with mock.patch.object(bridge, "call", return_value={"number": 1}) as call:
+            self.assertFalse(use("knitmas_note", job="Cut an answer to fit 280 characters")[1])
+        call.assert_called_once_with("/api/notice", {"said": "Cut an answer to fit 280 characters", "by": "claude-code"})
+
+    def test_never_sends_a_secret(self):
+        secrets = ["my key is sk-ant-api03-abcdefghijkl", "wallet 0x" + "ab" * 32, "password: hunter2",
+                   "use AIza" + "B" * 35, "-----BEGIN PRIVATE KEY-----", "api key = 12345"]
+        with mock.patch.object(bridge, "call") as call:
+            for secret in secrets:
+                for name, key in (("knitmas_note", "job"), ("knitmas_ask", "request"), ("knitmas_knit", "job")):
+                    self.assertTrue(use(name, **{key: secret})[1], secret)
+        call.assert_not_called()
+
+    def test_ordinary_words_are_not_secrets(self):
+        for job in ("Count the tokens in a paragraph", "Explain a password rule in one line", "Work out what is due this week"):
+            self.assertEqual(bridge.plain(job, 200), job)
+
+    def test_refuses_empty_and_long(self):
+        self.assertTrue(use("knitmas_note", job=" ")[1])
+        self.assertTrue(use("knitmas_note", job="word " * 60)[1])
+
+
+class Thread(unittest.TestCase):
+    def test_asks_before_pulling(self):
+        for given in ({}, {"user_said_yes": False}, {"user_said_yes": "yes"}):
+            with mock.patch.object(bridge, "call", return_value=STATE) as call:
+                text, _ = use("knitmas_pull_thread", tool_id="a", **given)
+            self.assertIn("Clock, Fitter", text)
+            self.assertEqual([one.args[0] for one in call.call_args_list], ["/api/state"])
+
+    def test_pulls_after_a_yes(self):
+        job = {"id": "1", "kind": "unravel", "done": True, "error": None, "result": {"say": "Fine."}}
+        with mock.patch.object(bridge, "call", side_effect=[STATE, {"job": job}]) as call:
+            text, failed = use("knitmas_pull_thread", tool_id="b", user_said_yes=True)
+        self.assertFalse(failed)
+        self.assertIn("Taken off: Clock.", text)
+        self.assertEqual(call.call_args.args, ("/api/unravel", {"patch": "b"}))
+
+
+class Reaching(unittest.TestCase):
+    def test_says_so_when_she_cannot_be_reached(self):
+        gone = subprocess.CompletedProcess([], 1, b"", b"not logged in")
+        with mock.patch.object(bridge.subprocess, "run", return_value=gone):
+            text, failed = use("knitmas_look")
+        self.assertTrue(failed)
+        self.assertIn("not logged in", text)
+
+
+class Talking(unittest.TestCase):
+    def test_a_whole_conversation(self):
+        said = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "clientInfo": {"name": "test"}}},
+                {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "nope"}},
+                {"jsonrpc": "2.0", "id": 4, "method": "nope"}]
+        done = subprocess.run([sys.executable, str(HERE / "agent/knitmas_mcp.py")], capture_output=True, timeout=20,
+                              input="\n".join(["not json", *map(json.dumps, said)]).encode())
+        heard = [json.loads(line) for line in done.stdout.decode().splitlines()]
+        self.assertEqual([one["id"] for one in heard], [1, 2, 3, 4])
+        self.assertEqual(heard[0]["result"]["protocolVersion"], "2025-06-18")
+        self.assertEqual(len(heard[1]["result"]["tools"]), 5)
+        self.assertTrue(all("error" in one for one in heard[2:]))
+
+
+class Diary(unittest.TestCase):
+    def test_a_note_counts_as_a_request(self):
+        with mock.patch.object(grandma.services, "remember"):
+            grandma.notice(" Fit  an answer to 280 characters ", "claude-code")
+        entry = book.unanswered()[-1]
+        self.assertEqual((entry["said"], entry["how"], entry["answer"]), ("Fit an answer to 280 characters", "agent", "Done by claude-code."))
+
+    def test_refuses_empty_and_long(self):
+        for said in ("", None, "x" * 201):
+            with self.assertRaises(Trouble):
+                grandma.notice(said, "x")
+
+
+if __name__ == "__main__":
+    unittest.main()

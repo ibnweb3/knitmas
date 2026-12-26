@@ -69,6 +69,7 @@ def deadlines(body):
 
 ACTIONS = {
     "/api/ask": lambda body: grandma.ask(str(body.get("said", "")), body.get("fresh") is True),
+    "/api/notice": lambda body: grandma.notice(body.get("said"), body.get("by")),
     "/api/again": lambda body: {"job": grandma.knit_again(body.get("patch")).view()},
     "/api/unravel": lambda body: {"job": grandma.unravel(body.get("patch")).view()},
     "/api/unwrap": unwrap,

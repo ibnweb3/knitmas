@@ -64,10 +64,10 @@ def note_in_diary(said, how, answer, patch=None):
 
 
 def unanswered(days=7):
-    """Things she did in her head lately, and hasn't made a patch for."""
+    """Things done lately without a patch, by her or by an agent that told her."""
     since = now() - timedelta(days=days)
     return [e for e in pages["diary"]
-            if e["how"] == "head" and not e.get("knitted") and datetime.fromisoformat(e["at"]) > since][-40:]
+            if e["how"] in ("head", "agent") and not e.get("knitted") and datetime.fromisoformat(e["at"]) > since][-40:]
 
 
 def coming_deadlines():
