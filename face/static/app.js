@@ -1,6 +1,7 @@
 import { $, page, state, busy, api, element, button, tell, setBusy, redraw, refresh, when, watch, again, openPatch, openPresent, confirmPull } from "/page.js";
+import { drawDesk, openChecked, hackathonRow } from "/desk.js";
 
-page.controls = ["send", "talk", "thread"];
+page.controls = ["send", "talk", "thread", "vet-send"];
 let soundOn = false, audio = null;
 
 page.speak = async function speak(text) {
@@ -16,7 +17,15 @@ page.speak = async function speak(text) {
   } catch { /* the words are on the page either way */ }
 };
 
+page.finished = job => {
+  if (job.kind !== "vet" && job.kind !== "read") return false;
+  tell(job.result.say, { buttons: [button("See why", () => openChecked(job.result))] });
+  openChecked(job.result);
+  return true;
+};
+
 page.drawn = function drawDiary() {
+  drawDesk();
   $("diary").hidden = !state.diary.length;
   const how = { head: "in her head", patch: "with a patch", broken: "a patch broke", pile: "from the reading pile" };
   $("entries").replaceChildren(...state.diary.map(entry => {
@@ -47,6 +56,11 @@ async function ask(said, fresh = false) {
         buttons.push(button("Make a new one", () => ask(said, true), "plain"));
       }
       tell(reply.say, { ...reply, buttons });
+      if (reply.how === "hunt") {
+        const list = element("ul", undefined, "found");
+        list.append(...reply.hackathons.map(hackathonRow));
+        $("next").append(list);
+      }
     }
   } catch (error) { tell(error.message); }
   setBusy(false);

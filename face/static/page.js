@@ -53,7 +53,8 @@ function nice(value) {
   const time = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(value);
   if (!time) return String(value);
   const [, y, m, d, h, min] = time.map(Number);
-  return new Date(y, m - 1, d, h, min).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const clock = h || min ? { hour: "2-digit", minute: "2-digit" } : {};  // midnight means only the day is known
+  return new Date(y, m - 1, d, h, min).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", ...clock });
 }
 
 const words = key => { const text = key.replaceAll("_", " "); return text[0].toUpperCase() + text.slice(1); };
@@ -195,7 +196,8 @@ export function confirmPull(id) {
 
 // ---------- Long work ----------
 
-const OPENING = { knit: "Needles out. Give me a moment.", again: "I kept the pattern. Hold still.", night: "Let me look back over the diary.", unravel: "There goes the wool…" };
+const OPENING = { knit: "Needles out. Give me a moment.", again: "I kept the pattern. Hold still.", night: "Let me look back over the diary.", unravel: "There goes the wool…",
+  vet: "Glasses on. Let me be harsh.", read: "Glasses on. Let me read it all." };
 
 export async function start(path, body) {
   setBusy(true);
@@ -240,6 +242,7 @@ export async function watch(job, opening = OPENING[job.kind]) {
   const names = Object.fromEntries(expected.map(id => [id, wornNameThen[id]]));
   await refresh().catch(() => {});
   if (job.error) return tell(job.error, { buttons: page.after?.() ?? [] });
+  if (page.finished?.(job)) return;
   if (job.kind === "unravel") {
     tell(job.result.say, { buttons: page.after?.() ?? [] });
     facts({ came_off: job.result.off.map(id => names[id] ?? "a patch"), time_to_go_back: `${job.result.seconds} seconds` });

@@ -92,6 +92,26 @@ dialog h2 + p { margin-top: .75rem; }
 #patch-tests code { overflow-wrap: anywhere; font-size: .9375rem; }
 pre { background: var(--ink); color: var(--paper); padding: 1rem; border-radius: 4px; overflow: auto; max-height: 24rem; font-size: .9375rem; line-height: 1.5; margin: 0; }
 
+/* Hackathons and ideas */
+.talk > details.paper { margin-top: 1.75rem; }
+#vet-form { display: grid; gap: .5rem; margin-top: 1rem; }
+#vet-form label { font-weight: 700; margin-top: .5rem; }
+#vet-form button { justify-self: start; margin-top: .75rem; }
+textarea { font: 400 1.125rem/1.5 Atkinson, system-ui, sans-serif; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 6px; padding: .7rem .9rem; resize: vertical; width: 100%; box-sizing: border-box; }
+details a, dialog a, .found a { color: var(--red); font-weight: 700; }
+.found { list-style: none; margin: 0; padding: 0; width: 100%; }
+.found li { border-top: 2px dashed var(--ink); padding: .6rem 0; }
+.fresh { background: var(--pink); border-radius: 4px; padding: .1rem .5rem; font-weight: 700; font-size: 1rem; }
+#verdict-rows { list-style: none; margin: 1.25rem 0 0; padding: 0; }
+#verdict-rows > li { border-top: 2px dashed var(--ink); padding: .75rem 0; display: grid; grid-template-columns: 5.5rem 1fr; gap: .25rem 1rem; }
+#verdict-rows ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+#verdict-rows li li { overflow-wrap: anywhere; }
+.stamp { align-self: start; text-align: center; font-weight: 700; border-radius: 4px; padding: .15rem .3rem; border: 2px solid var(--ink); }
+.stamp.pass { background: var(--green); color: #fff; }
+.stamp.fail { background: var(--red); color: #fff; }
+#verdict-fix { background: var(--mustard); border-radius: 6px; padding: 1rem; margin-top: 1rem; }
+#verdict-fix:empty { display: none; }
+
 /* The sweater */
 .patch-spot { cursor: pointer; }
 .patch-spot:focus-visible { box-shadow: none; }

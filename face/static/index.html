@@ -49,10 +49,28 @@
       </div>
       <p class="small">Start with “knit me” to get a new patch now. Don’t tell her secrets: Google may use what she reads.</p>
     </form>
+    <details class="paper" id="vet">
+      <summary>Check an idea</summary>
+      <form id="vet-form">
+        <label for="idea">Your idea, in a sentence or two</label>
+        <textarea id="idea" name="idea" rows="4" maxlength="2000"></textarea>
+        <label for="event">Link to the event, or a post on X about it</label>
+        <input id="event" name="event" type="url" autocomplete="off" placeholder="https://">
+        <label for="rules">Or paste the rules, if the page keeps robots out (Devpost does)</label>
+        <textarea id="rules" name="rules" rows="3" maxlength="40000" spellcheck="false"></textarea>
+        <button type="submit" id="vet-send">Be harsh</button>
+        <p class="small">Leave the idea empty and she just reads the event for you.</p>
+      </form>
+    </details>
   </section>
 </main>
 
 <footer>
+  <details id="hunt"><summary>Hackathons she found <span id="hunt-count"></span></summary>
+    <div class="row" id="hunt-filters"></div>
+    <ul id="hackathons"></ul>
+  </details>
+  <details id="checks"><summary>What she checked</summary><ul id="checked"></ul></details>
   <details id="book"><summary>Her pattern book <span id="book-count"></span></summary><ul id="patterns"></ul></details>
   <details id="diary"><summary>Her diary</summary><ul id="entries"></ul></details>
 </footer>
@@ -68,6 +86,14 @@
   <h3>The real code</h3>
   <pre tabindex="0"><code id="patch-code"></code></pre>
   <div id="patch-buttons" class="row"></div>
+</dialog>
+
+<dialog id="verdict" aria-labelledby="verdict-say">
+  <form method="dialog"><button class="plain close">Close</button></form>
+  <h2 id="verdict-say"></h2>
+  <p id="verdict-about"></p>
+  <ul id="verdict-rows"></ul>
+  <div id="verdict-fix"></div>
 </dialog>
 
 <dialog id="pull" aria-labelledby="pull-title">
