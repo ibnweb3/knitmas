@@ -18,6 +18,7 @@ class Same(unittest.TestCase):
     def test_forgives_small_things(self):
         self.assertTrue(same("Due Friday.", "due  friday"))
         self.assertTrue(same(10, 10.004))
+        self.assertTrue(same(["1", "6"], [1, 6]))
 
     def test_times(self):
         self.assertTrue(same("2026-12-28T09:00", "2026-12-28 09:00:30"))

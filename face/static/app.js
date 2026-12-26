@@ -55,7 +55,8 @@ function facts(answer) {
     const row = element("div"), dd = element("dd");
     if (Array.isArray(value)) {
       const list = element("ul");
-      list.append(...value.map(item => element("li", nice(item))));
+      list.append(...value.map(item => element("li", typeof item === "object"
+        ? [item.name, item.time, item.number].filter(part => part !== null && part !== undefined).map(nice).join(", ") : nice(item))));
       dd.append(list);
     } else dd.textContent = nice(value);
     row.append(element("dt", words(key)), dd);

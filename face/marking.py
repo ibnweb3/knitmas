@@ -25,11 +25,21 @@ def plain(value):
     return value
 
 
+def number_in(value):
+    """3 for "3", because a number written as text is still the right answer."""
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return value
+    return value
+
+
 def same(expected, got):
     times = as_time(expected), as_time(got)
     if all(times):
         return same_time(*times)
-    expected, got = plain(expected), plain(got)
+    expected, got = number_in(plain(expected)), number_in(plain(got))
     if isinstance(expected, bool) or isinstance(got, bool):
         return expected is got
     if isinstance(expected, (int, float)) and isinstance(got, (int, float)):

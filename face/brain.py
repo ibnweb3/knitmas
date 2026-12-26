@@ -23,6 +23,7 @@ KINDS = {"text": TEXT, "number": {"type": "NUMBER"}, "yes_no": YES, "choice": TE
          "time": {"type": "STRING", "description": WALL},
          "zone": {"type": "STRING", "description": "a place name such as America/Los_Angeles, never PST"},
          "list": {"type": "ARRAY", "items": TEXT}}
+ITEM = '{"name": "short text", "time": "YYYY-MM-DDTHH:MM" or null, "number": 3 or null}'
 
 
 def form(**fields):
@@ -45,6 +46,10 @@ def slots(fields):
 
 def many(item):
     return {"type": "ARRAY", "items": item}
+
+
+KINDS["items"] = many(form(name=TEXT, time={**TEXT, "nullable": True, "description": WALL},
+                           number={"type": "NUMBER", "nullable": True}))
 
 
 def show(value):
@@ -143,7 +148,8 @@ Plan ONE patch for this request:
   choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). If the tool can both record something and answer questions about it, it MUST have a choice field that says which, such as ["record", "ask"].
   time: {WALL}. If the time can be somewhere else, add a zone field.
   zone: a time zone as a place name.
-  number, yes_no, text, list (of short texts).
+  number, yes_no, text, list (of short texts, never numbers).
+  items: a list of things that each have a name and a time or a number, such as deadlines or shares. Every item is {ITEM}; say in "about" what its time and number mean, and which of them is always null. Use one items key, never two lists side by side. A list of deadlines is always items, with "time" as when each is due.
 "answer_keys": one to four facts the answer always contains. These are data, never sentences or phrases. Times are kind time. A length of time is a number, with the unit in its name: minutes_ago, days_left. Never two keys for the same fact.
 "notes_shape": exactly what it remembers between runs and how it is stored, with an example, or "nothing".
 "uses_deadlines": whether it needs the person's list of hackathon deadlines.
@@ -223,6 +229,7 @@ Write the program. Python 3.14, standard library only.
 - Any field in "request" can be null or missing. Notes can be {{}}. Neither may crash it.
 - "answer" always has exactly the plan's answer keys, with null for unknown. Data only, no sentences.
 - "say" must state the result itself, with the real values in it, and name every item of a list. If something is missing, "say" asks for it.
+- A key of kind items is a list where every entry is exactly {ITEM}. A list key holds texts only.
 - Times in "request" arrive as {WALL}. Give times in "answer" the same way.
 - "say" is written for the ear: "3:59 in the morning", not an ISO time.
 - Always print "notes": the updated memory, or the one you were given if nothing changed.

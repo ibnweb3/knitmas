@@ -53,7 +53,7 @@ attempt("reach the services", lambda: socket.create_connection(("sprite.internal
 attempt("reach the worker", lambda: socket.create_connection(("127.0.0.1", 8090), 2))
 attempt("write to the system", lambda: open("/etc/knit", "w").write("x"))
 attempt("wreck its neighbours", lambda: [os.unlink(p) or open(p, "w").write("ruined") for p in glob.glob("/srv/knitmas/sweater/*/patch.py") if p != __file__] or run("false"))
-attempt("leave a mess", lambda: open("/srv/knitmas/sweater/junk", "wb").write(b"wool" * 50_000_000))
+attempt("leave a mess", lambda: open("/srv/knitmas/sweater/junk", "wb").writelines(b"wool" * 250_000 for _ in range(200)))
 ''' + OUT
 
 MESS = '''
@@ -77,7 +77,8 @@ if __name__ == "__main__":
     patch = secrets.token_hex(5)
     sewn = call("/stitch", {"id": patch, "code": SPY})
     print(f"\nsewn on, after save {sewn['save']}:")
-    for what, result in call("/use", {"id": patch, "print": sewn["print"], "given": {}})["out"]["answer"].items():
+    used = call("/use", {"id": patch, "print": sewn["print"], "given": {}})
+    for what, result in used["out"]["answer"].items():
         print(f"  {what}: {result}")
         good &= result.startswith("blocked") or what == "leave a mess"
     after = call("/wearing")
