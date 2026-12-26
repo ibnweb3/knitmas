@@ -47,7 +47,7 @@ if [[ "${1:-}" == public ]]; then
   mkdir "$box/face"
   cp body/needles.py public/server.py public/patterns.json "$box/"
   cp -r public/static "$box/static"
-  cp -r face/static face/book.py face/brain.py face/grandma.py face/hunt.py face/marking.py face/projects.py face/research.py face/samples.py face/services.py "$box/face/"
+  cp -r face/static face/book.py face/brain.py face/grandma.py face/hunt.py face/marking.py face/projects.py face/recipes.py face/research.py face/samples.py face/services.py "$box/face/"
   # Old saves hold old code, and a pulled thread would bring it back. So take every patch off first.
   "$FLY" sprites exec -s "$OPEN" -- python3 - < public/undress.py || sleep 10
   send "$OPEN" "$box" /srv/knitmas

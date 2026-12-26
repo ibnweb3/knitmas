@@ -286,8 +286,8 @@ export function openPatch(id) {
   $("patch-why").replaceChildren();
   if (patch.because) {
     const list = element("ul");
-    list.append(...patch.because.map(entry => element("li", `“${entry.said}” (${when(entry.at)})`)));
-    $("patch-why").append(element("p", "Because you asked:"), list);
+    list.append(...patch.because.map(entry => element("li", `${entry.rule ? `${entry.rule}: ` : ""}“${entry.said}” (${when(entry.at)})`)));
+    $("patch-why").append(element("p", patch.kind === "recipe" ? "Because you said:" : "Because you asked:"), list);
   }
   $("patch-tests").replaceChildren(...patch.tests.map(test => {
     const row = element("li");
@@ -304,7 +304,7 @@ export function openPatch(id) {
 export function openPresent() {
   const patch = state.patches[state.present];
   const test = patch.tests.find(row => row.right);
-  tell(`It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
+  tell(patch.kind === "recipe" ? `It's a writing recipe: ${patch.name}. ${patch.does}` : `It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
     buttons: [
       button("Keep it", async () => {
         try {
@@ -317,7 +317,8 @@ export function openPresent() {
       button("Pull the thread", () => confirmPull(patch.id), "danger"),
     ],
   });
-  facts({ because_you_asked: (patch.because || []).map(entry => entry.said), one_it_passed: test ? test.said : null });
+  if (patch.kind === "recipe") facts({ because_you_said: patch.because.map(entry => `${entry.rule}: “${entry.said}”`) });
+  else facts({ because_you_asked: (patch.because || []).map(entry => entry.said), one_it_passed: test ? test.said : null });
 }
 
 sweater.addEventListener("click", event => {

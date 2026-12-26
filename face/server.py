@@ -11,6 +11,7 @@ import grandma
 import hunt
 import phone
 import projects
+import recipes
 import services
 from services import Trouble
 
@@ -34,7 +35,7 @@ def state():
             "night": pages["night"], "pulls": pages["pulls"][-20:], "diary": pages["diary"][-30:][::-1],
             "deadlines": len(book.coming_deadlines()),
             "hackathons": hunt.open_now(), "hunted": pages["hunted"], "checked": pages["checked"][::-1],
-            "projects": projects.view(), "job": grandma.job and grandma.job.view()}
+            "projects": projects.view(), "habits": pages["habits"], "job": grandma.job and grandma.job.view()}
 
 
 def check(_):
@@ -72,6 +73,8 @@ def deadlines(body):
 ACTIONS = {
     "/api/ask": lambda body: grandma.ask(str(body.get("said", "")), body.get("fresh") is True),
     "/api/notice": lambda body: grandma.notice(body.get("said"), body.get("by")),
+    "/api/habit": recipes.learn,
+    "/api/recipe": lambda body: grandma.recipe(body.get("id")),
     "/api/again": lambda body: {"job": grandma.knit_again(body.get("patch")).view()},
     "/api/unravel": lambda body: {"job": grandma.unravel(body.get("patch")).view()},
     "/api/unwrap": unwrap,

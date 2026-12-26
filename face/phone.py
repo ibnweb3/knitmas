@@ -68,9 +68,9 @@ def one_hackathon(event):
 
 def present():
     patch = book.pages["patches"][book.pages["present"]]
-    why = "".join(f"\n• {safe(row['said'])}" for row in patch.get("because", []))
+    why = "".join(f"\n• {safe(row['rule'])} (“{safe(row['said'])}”)" if row.get("rule") else f"\n• {safe(row['said'])}" for row in patch.get("because", []))
     text = f"🎁 <b>I made you something last night.</b>\n\n<b>{safe(patch['name'])}</b>\n{safe(patch['does'])}"
-    return text + (f"\n\nBecause you asked:{why}" if why else ""), [[("Keep it", f"keep:{patch['id']}"), ("Pull the thread", f"pull:{patch['id']}")]]
+    return text + (f"\n\nBecause you {'said' if patch.get('kind') == 'recipe' else 'asked'}:{why}" if why else ""), [[("Keep it", f"keep:{patch['id']}"), ("Pull the thread", f"pull:{patch['id']}")]]
 
 
 def verdict(found):

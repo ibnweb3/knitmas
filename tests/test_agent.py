@@ -20,9 +20,20 @@ STATE = {"worn": ["a", "b"], "patches": {"a": {"id": "a", "name": "Fitter", "doe
          "present": None, "night": None, "job": None, "hackathons": [], "diary": []}
 
 
-def use(name, **given):
-    result = bridge.answer({"method": "tools/call", "params": {"name": name, "arguments": given}}, {"name": "claude-code"})
+def use(called, **given):
+    result = bridge.answer({"method": "tools/call", "params": {"name": called, "arguments": given}}, {"name": "claude-code"})
     return result["content"][0]["text"], result["isError"]
+
+
+class Recipe(unittest.TestCase):
+    def test_reads_the_newest_one_by_name(self):
+        worn = {key: {"id": key, "name": "Posts, your way", "does": "Writes", "kind": "recipe"} for key in "ab"}
+        with mock.patch.object(bridge, "call", side_effect=lambda path, body=None: {"rules": ["Keep it short"]} if body else STATE | {"patches": worn}) as call:
+            text, failed = use("knitmas_recipe", name="posts, your way")
+            self.assertTrue(use("knitmas_recipe", name="Letters")[1])
+        self.assertFalse(failed)
+        self.assertIn("- Keep it short", text)
+        self.assertEqual(call.call_args_list[1].args, ("/api/recipe", {"id": "b"}))
 
 
 class Notes(unittest.TestCase):
@@ -102,7 +113,7 @@ class Talking(unittest.TestCase):
         heard = [json.loads(line) for line in done.stdout.decode().splitlines()]
         self.assertEqual([one["id"] for one in heard], [1, 2, 3, 4])
         self.assertEqual(heard[0]["result"]["protocolVersion"], "2025-06-18")
-        self.assertEqual(len(heard[1]["result"]["tools"]), 6)
+        self.assertEqual(len(heard[1]["result"]["tools"]), 7)
         self.assertTrue(all("error" in one for one in heard[2:]))
 
 

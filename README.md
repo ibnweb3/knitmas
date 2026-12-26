@@ -28,6 +28,8 @@ She gets uglier as she gets more useful.
 
 **She knows what's left.** Ask "what is remaining?" and she lists it for each project: unfinished answers, your own list, and three things people forget. If two projects are due within a week, she asks which one you'll drop.
 
+**She learns how you like your writing.** Correct a draft in Claude Code or Antigravity ("it's too long", "praise first") and she can knit a recipe from it overnight. Each rule shows the words you said. Open the present, and the next draft can follow it from the start. Pull the thread and it is gone.
+
 **She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, what is due within two days, and what is left on projects due within four. She answers one person only.
 
 **Your coding agent can tell her things.** Connect Claude Code or Antigravity, and when you ask it for a small job, it leaves her a one-line note. Ask twice, and she may knit a tool for it that night. The agent can also use her tools, see what is left on your projects and tick things off, and it must ask you before it pulls a thread. See [Connect your agent](#connect-your-agent).
@@ -125,6 +127,18 @@ Then post `{"chat": <your number>, "door": "<the doorbell's address>"}` to `/api
 - **Antigravity:** in `~/.gemini/config/mcp_config.json`, add `{"mcpServers": {"knitmas": {"command": "python", "args": ["/full/path/to/agent/knitmas_mcp.py"]}}}`
 
 She does not read your chats. She gets only the short line the agent writes, and the agent decides when to write one, so it can miss some. Anything that looks like a key or a password is refused before it leaves your computer, but no filter catches everything.
+
+### Let her learn from your chats (optional)
+[agent/watch.py](agent/watch.py) reads your own new messages from the files Claude Code and Antigravity keep on your computer. It is off until you list a folder:
+
+1. `python agent/watch.py add <project folder>` for each project she may learn from. Set `KNIT_WORK` to the folder that holds them.
+2. `python agent/watch.py try 7` shows what she would be told about the last 7 days. It sends nothing.
+3. Run `python agent/watch.py run` every hour with your computer's scheduler.
+
+What goes where:
+- Your messages from the listed folders go to Claude, through your own Claude Code login, to be turned into notes. That includes the ones you typed in Antigravity. Things that look like keys are hidden first.
+- Only the notes go to her: small jobs in general words, and rules about writing with up to 12 of your own words each. A program checks that those words are really yours, and drops a rule that seems to name someone.
+- A message is skipped when its folder isn't clear, or when the chat also touched something you didn't list. No filter catches everything, so `~/.knitmas/sent.json` keeps a copy of every note.
 
 Tests: the `tests/test_*.py` files run anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
 

@@ -1,8 +1,9 @@
 """Lets Knitmas learn from your chats with Claude Code and Antigravity, without seeing them.
 
 Both keep your chats as files on this computer. This reads your own new messages, only from
-the folders you listed, and asks Claude to write short notes about small jobs that could
-repeat. The notes go to Knitmas. The chats do not. Standard library only.
+the folders you listed, and asks Claude to write short notes: small jobs that could repeat,
+and how you like your writing, each with a few of your own words as proof. The notes go to
+Knitmas. The chats do not. Standard library only.
 
   python watch.py try [days]      show the notes, send nothing
   python watch.py run             send new notes (the hourly task runs this)
@@ -183,6 +184,13 @@ Write notes for their helper, Knitmas. At night she can write one small program 
 "jobs": one entry for EACH time the person asked for a small job such a program could do every time: fitting text to a limit, counting, converting times, sums, reformatting, checking a text against fixed rules, working out what is due. If the same job was asked for in three messages, give three entries with the same words. Say the job in general words, at most 120 characters, starting with a verb. If it is the same as an earlier note, use that note's exact words.
 Not jobs: writing or fixing code, design, deploying, research, opinions, questions about how something works, yes and no answers, anything needing the internet or a person's judgement.
 "left": things the person clearly said still have to be done, only for these projects: {projects}. Use the project's exact name and a few plain words.
+"writing": kinds of WRITING the person asked an agent to do for them: a post, a message to someone, a plain explanation. Not code, documents about code, or plans.
+  "job": the kind of writing in general words, starting with a verb ("Write a post about a project"). If it is one of the known kinds below, copy its "job" exactly. "name": two or three words for it ("Project posts").
+  "messages": the number of every message that asked for it or asked for a change to it.
+  "rules": how they like it, ONLY where they said so. Each rule must still be right the next time, for another project and another reader: length, tone, order, wording. Leave out everything about this one time: who it is for, what it is about, facts to include, news, religion, holidays, lines to delete.
+    "rule": one short instruction in general words. "message": the message that shows it. "words": 2 to 12 words copied exactly from that message. "instead_of": a known rule that this one goes against, copied exactly, or "".
+  Don't repeat known rules, and never guess one.
+Known kinds of writing: {habits}
 Never write names of people, addresses, keys, amounts of money or anything private. Most messages hold nothing. Empty lists are the normal answer.
 
 Earlier notes: {earlier}
@@ -190,11 +198,15 @@ Earlier notes: {earlier}
 Messages:
 {messages}"""
 
-SHAPE = {"type": "object", "additionalProperties": False, "required": ["jobs", "left"], "properties": {
+SHAPE = {"type": "object", "additionalProperties": False, "required": ["jobs", "left", "writing"], "properties": {
     "jobs": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["message", "job"],
                                         "properties": {"message": {"type": "integer"}, "job": {"type": "string"}}}},
     "left": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["project", "task"],
-                                        "properties": {"project": {"type": "string"}, "task": {"type": "string"}}}}}}
+                                        "properties": {"project": {"type": "string"}, "task": {"type": "string"}}}},
+    "writing": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["job", "name", "messages", "rules"], "properties": {
+        "job": {"type": "string"}, "name": {"type": "string"}, "messages": {"type": "array", "items": {"type": "integer"}},
+        "rules": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["rule", "message", "words", "instead_of"], "properties": {
+            "rule": {"type": "string"}, "message": {"type": "integer"}, "words": {"type": "string"}, "instead_of": {"type": "string"}}}}}}}}}
 
 
 def clean(said):
@@ -220,9 +232,41 @@ def think(prompt):
         raise bridge.Trouble("Claude didn't give me notes this time. I'll read the same messages again next time.")
 
 
-def write_notes(messages, earlier, projects):
+PRIVATE = re.compile(r"@\w|https?:|www\.|\d{3,}|(?<=[a-z,;] )(?!README|English|Twitter|LinkedIn|Telegram|Reddit)[A-Z][a-z]+")  # handles, links, big numbers, names
+
+
+def squeeze(text):
+    return " ".join(re.sub(r"[^\w\s]", "", text.casefold()).split())
+
+
+def style(rows, messages):
+    """Keep only rules that quote the person's real words and name nobody."""
+    kept = []
+    for row in rows:
+        try:
+            job, name = bridge.plain(row["job"], 120), bridge.plain(row["name"], 30)
+        except bridge.Trouble:
+            continue
+        asked = sorted({n for n in row["messages"] if 0 <= n < len(messages)})
+        rules = []
+        for one in row["rules"]:
+            words = " ".join(one["words"].split())
+            if not 0 <= one["message"] < len(messages) or not 2 <= len(words.split()) <= 12 or squeeze(words) not in squeeze(messages[one["message"]][2]):
+                continue  # those aren't their words, so the rule has no proof
+            try:
+                rule, words = bridge.plain(one["rule"], 140), bridge.plain(words, 90)
+            except bridge.Trouble:
+                continue
+            if not PRIVATE.search(rule) and not PRIVATE.search(words):
+                rules.append({"rule": rule, "words": words, "instead_of": one["instead_of"], "at": messages[one["message"]][0].isoformat()})
+        if asked and not PRIVATE.search(job):
+            kept.append({"job": job, "name": name, "asked": [messages[n][0].isoformat() for n in asked], "rules": rules[:10]})
+    return kept[:MOST_NOTES]
+
+
+def write_notes(messages, earlier, projects, habits=()):
     listed = "\n".join(f"{number}. [{at:%d %b %H:%M}, {where}] {clean(said)}" for number, (at, where, said) in enumerate(messages))
-    made = think(ASK.format(projects=", ".join(projects) or "none, so leave it empty", earlier=json.dumps(earlier[-30:], ensure_ascii=False), messages=listed))
+    made = think(ASK.format(projects=", ".join(projects) or "none, so leave it empty", earlier=json.dumps(earlier[-30:], ensure_ascii=False), habits=json.dumps(habits, ensure_ascii=False) if habits else "none yet", messages=listed))
     jobs, left, used = [], [], set()
     for row in made["jobs"]:
         number = row["message"]
@@ -240,7 +284,7 @@ def write_notes(messages, earlier, projects):
                 left.append((name, bridge.plain(row["task"], 160)))
         except bridge.Trouble:
             continue
-    return jobs[:MOST_NOTES], left[:MOST_LEFT]
+    return jobs[:MOST_NOTES], left[:MOST_LEFT], style(made["writing"], messages)
 
 
 # ---------- Doing it ----------
@@ -248,7 +292,7 @@ def write_notes(messages, earlier, projects):
 def tools_she_has(state):
     """Kept here so a new chat with an agent can be told at once, without waiting for her."""
     unwrapped = [state["patches"][patch] for patch in state["worn"] if patch != state["present"]]
-    keep("tools.json", [{"name": tool["name"], "does": tool["does"]} for tool in unwrapped])
+    keep("tools.json", [{"name": tool["name"], "does": tool["does"], "recipe": tool.get("kind") == "recipe"} for tool in unwrapped])
 
 
 def run(sending=True, days=1):
@@ -268,11 +312,13 @@ def run(sending=True, days=1):
     if sending:
         tools_she_has(state)
     print(f"{len(messages)} new messages from your listed folders. {skipped} others left alone.")
-    jobs, left, earlier = [], [], [entry["said"] for entry in state["diary"]]
+    jobs, left, writing, earlier = [], [], [], [entry["said"] for entry in state["diary"]]
     projects = [one["name"] for one in state["projects"]]
+    habits = [{"job": one["job"], "name": one["name"], "rules": [row["rule"] for row in one["rules"]]} for one in state["habits"]]
     for at in range(0, len(messages), MOST_READ):
-        more, still = write_notes(messages[at:at + MOST_READ], earlier, projects)
-        jobs, left = jobs + more, left + still
+        more, still, kinds = write_notes(messages[at:at + MOST_READ], earlier, projects, habits)
+        jobs, left, writing = jobs + more, left + still, writing + kinds
+        habits += [{"job": one["job"], "name": one["name"], "rules": [row["rule"] for row in one["rules"]]} for one in kinds]
         earlier += [job for _, job in more]
     log = kept("sent.json", [])
     for (at, where, _), job in jobs:
@@ -290,7 +336,15 @@ def run(sending=True, days=1):
             bridge.call("/api/todo", {"id": next(one["id"] for one in state["projects"] if one["name"] == name), "text": task, "done": False})
             log.append({"at": now.isoformat(), "from": name, "note": f"To do: {task}"})
             keep("sent.json", log[-500:])
-    if not jobs and not left:
+    for one in writing:
+        print(f"  writing  {one['name']}: {one['job']}   (asked {len(one['asked'])} times)")
+        for row in one["rules"]:
+            print(f"      - {row['rule']}   you said: “{row['words']}”")
+        if sending:
+            bridge.call("/api/habit", one)
+            log.append({"at": now.isoformat(), "from": "writing", "note": one})
+            keep("sent.json", log[-500:])
+    if not jobs and not left and not writing:
         print("  Nothing worth a note.")
     if sending:
         keep("read.json", {file: at for file, at in reached.items() if Path(file).exists()})

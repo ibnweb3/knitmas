@@ -22,6 +22,7 @@ EMPTY = {
     "hunted": None,    # when she last looked
     "checked": [],     # event pages read and ideas judged
     "projects": [],    # what you are entering: notes, form answers, and what is left
+    "habits": [],      # kinds of writing you ask for, and how you like them
     "phone": None,     # the one Telegram chat she answers
 }
 lock = threading.RLock()

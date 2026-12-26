@@ -16,7 +16,7 @@ import watch  # noqa: E402
 
 NOW = datetime.now(timezone.utc)
 HOME = Path("C:/Users/me")
-STATE = {"worn": ["a"], "present": None, "patches": {"a": {"name": "Fitter", "does": "Cuts text to a limit"}}, "diary": [],
+STATE = {"worn": ["a"], "present": None, "patches": {"a": {"name": "Fitter", "does": "Cuts text to a limit"}}, "diary": [], "habits": [],
          "projects": [{"id": "p1", "name": "Knitmas", "left": ["Film it"]}]}
 
 
@@ -109,9 +109,9 @@ class Watching(unittest.TestCase):
 
     # ---------- the notes ----------
 
-    def notes(self, jobs=(), left=()):
+    def notes(self, jobs=(), left=(), writing=()):
         messages = [(NOW, "Hack", "my key is sk-ant-api03-abcdefghijkl " + "word " * 300), (NOW, "Hack", "two")]
-        with mock.patch.object(watch, "think", return_value={"jobs": list(jobs), "left": list(left)}) as think:
+        with mock.patch.object(watch, "think", return_value={"jobs": list(jobs), "left": list(left), "writing": list(writing)}) as think:
             return watch.write_notes(messages, [], ["Knitmas"]), think.call_args[0][0]
 
     def test_secrets_are_hidden_and_long_ones_cut(self):
@@ -121,13 +121,22 @@ class Watching(unittest.TestCase):
         self.assertLess(prompt.count("word"), 120)
 
     def test_one_message_counts_once(self):
-        (jobs, _), _ = self.notes([{"message": 0, "job": "Count"}, {"message": 0, "job": "Count"}, {"message": 1, "job": "Count"}, {"message": 9, "job": "Count"}])
+        (jobs, _, _), _ = self.notes([{"message": 0, "job": "Count"}, {"message": 0, "job": "Count"}, {"message": 1, "job": "Count"}, {"message": 9, "job": "Count"}])
         self.assertEqual(len(jobs), 2)
 
     def test_bad_notes_are_dropped(self):
-        (jobs, left), _ = self.notes([{"message": 0, "job": "password: hunter2"}, {"message": 1, "job": "word " * 90}],
+        (jobs, left, _), _ = self.notes([{"message": 0, "job": "password: hunter2"}, {"message": 1, "job": "word " * 90}],
                                      [{"project": "Unknown", "task": "x"}, {"project": "knitmas", "task": "Post it"}])
         self.assertEqual((jobs, left), ([], [("Knitmas", "Post it")]))
+
+    def test_a_rule_needs_real_words_and_names_nobody(self):
+        messages = [(NOW, "Hack", "It's too long, make it more emotional for Ada or @ada")]
+        rule = lambda text, words, message=0: {"rule": text, "words": words, "message": message, "instead_of": ""}
+        kept = watch.style([{"job": "Write a post", "name": "Posts", "messages": [0, 0, 7], "rules": [
+            rule("Keep it short", "too long"), rule("Keep it short", "its TOO long,"), rule("Be formal", "make it formal"), rule("Be warm", "long", 0),
+            rule("Praise Ada first", "more emotional"), rule("Greet them", "for Ada"), rule("Tag them", "or @ada"), rule("Be warm", "more emotional", 3)]}], messages)
+        self.assertEqual([row["rule"] for row in kept[0]["rules"]], ["Keep it short", "Keep it short"])
+        self.assertEqual(len(kept[0]["asked"]), 1)
 
     def go(self, sending, answer):
         self.chat(person("fit this please", 60), worked(r"C:\Users\me\Work\Hack\a"))
@@ -140,7 +149,7 @@ class Watching(unittest.TestCase):
         return [one.args for one in call.call_args_list if one.args[0] != "/api/state"]
 
     def test_only_the_note_is_sent(self):
-        good = {"return_value": {"jobs": [{"message": 0, "job": "Fit text to a limit"}], "left": [{"project": "Knitmas", "task": "film it"}, {"project": "Knitmas", "task": "Post it"}]}}
+        good = {"return_value": {"jobs": [{"message": 0, "job": "Fit text to a limit"}], "left": [{"project": "Knitmas", "task": "film it"}, {"project": "Knitmas", "task": "Post it"}], "writing": []}}
         self.assertEqual(self.go(False, good), [])
         self.assertFalse((self.keep / "read.json").exists())
         sent = self.go(True, good)
@@ -149,7 +158,7 @@ class Watching(unittest.TestCase):
 
     def test_a_failed_read_is_tried_again(self):
         self.assertEqual(self.go(True, {"side_effect": bridge.Trouble("no")}), [])
-        self.assertEqual(len(self.go(True, {"return_value": {"jobs": [{"message": 0, "job": "Count"}], "left": []}})), 1)
+        self.assertEqual(len(self.go(True, {"return_value": {"jobs": [{"message": 0, "job": "Count"}], "left": [], "writing": []}})), 1)
 
     def test_new_chats_hear_about_her_tools(self):
         self.assertEqual(bridge.has_now(), "")

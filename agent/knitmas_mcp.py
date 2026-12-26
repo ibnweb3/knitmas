@@ -136,6 +136,18 @@ def ask(given, _):
     return "\n".join([reply["say"], *found, source]).strip()
 
 
+def recipe(given, _):
+    name, state = plain(given.get("name"), 80), call("/api/state")
+    known = [state["patches"][patch] for patch in reversed(state["worn"])
+             if patch != state["present"] and state["patches"][patch].get("kind") == "recipe"]
+    one = next((one for one in known if one["name"].casefold() == name.casefold()), None)
+    if not one:
+        raise Trouble(f"She has no recipe called {name}. She has: {', '.join(one['name'] for one in known) or 'none yet'}.")
+    rules = call("/api/recipe", {"id": one["id"]})["rules"]
+    return ("How the user likes this written, from their own corrections:\n" + "\n".join(f"- {rule}" for rule in rules)
+            + "\nWhat they say now comes before these. Use only true facts, and ask for or leave a gap where one is missing.")
+
+
 def knit(given, _):
     return ask({"request": f"Knit me a tool that does this: {plain(given.get('job'), 500)}"}, _)
 
@@ -163,15 +175,15 @@ def has_now():
     """Her tools as watch.py last saw them, so a new chat knows about them from its first message."""
     try:
         tools = json.loads((KEEP / "tools.json").read_text(encoding="utf-8"))
-        lines = [f"- {' '.join(tool['name'].split())[:40]}: {' '.join(tool['does'].split())[:160]}" for tool in tools[-20:]]
+        lines = [f"- {'RECIPE ' if tool.get('recipe') else ''}{' '.join(tool['name'].split())[:40]}: {' '.join(tool['does'].split())[:160]}" for tool in tools[-20:]]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return ""
-    return "\nTools she has now. When a request fits one, use knitmas_ask instead of working it out yourself:\n" + "\n".join(lines) if lines else ""
+    return "\nTools she has now. When a request fits one, use knitmas_ask instead of working it out yourself. For a RECIPE, call knitmas_recipe with its name before you write, then write it yourself:\n" + "\n".join(lines) if lines else ""
 
 
 def shown():
     """The list of tools, with hers named where the agent will look."""
-    return [{**one["shown"], "description": one["shown"]["description"] + (has_now() if name == "knitmas_ask" else "")} for name, one in TOOLS.items()]
+    return [{**one["shown"], "description": one["shown"]["description"] + (has_now() if name in ("knitmas_ask", "knitmas_recipe") else "")} for name, one in TOOLS.items()]
 
 
 def words(about):
@@ -188,6 +200,8 @@ TOOLS = dict([
          "Good for the user's deadlines and the hackathons she found.", ask, {"request": words("What to ask, in one or two sentences")}),
     tool("knitmas_knit", "Have Knitmas make a new small tool right now. Only when the user asks for one. Takes up to two minutes. "
          "Her tools have no internet.", knit, {"job": words("What the tool should do")}),
+    tool("knitmas_recipe", "Get the user's own rules for a kind of writing (posts, messages, explanations), learned from how they corrected earlier drafts. "
+         "Call it before writing one of those, then follow it.", recipe, {"name": words("The recipe's name, as listed")}, readOnlyHint=True),
     tool("knitmas_todo", "Add something left to do on one of the user's projects, or mark it done. "
          "Mark it done only when it is really finished and checked, using the same words as in the list.", todo,
          {"project": words("The project's name, as knitmas_look shows it"), "task": words("What has to be done, in a few words"),

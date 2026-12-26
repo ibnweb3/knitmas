@@ -9,6 +9,7 @@ import book
 import brain
 import hunt
 import projects
+import recipes
 import research
 import services
 from marking import mark, next_day, next_day_faults, shape_problem
@@ -103,8 +104,8 @@ def inspect():
 
 
 def usable():
-    return [book.pages["patches"][patch] for patch in book.pages["worn"]
-            if patch != book.pages["present"] and not book.pages["patches"][patch].get("damaged")]
+    return recipes.newest([book.pages["patches"][patch] for patch in book.pages["worn"]
+                           if patch != book.pages["present"] and not book.pages["patches"][patch].get("damaged")])
 
 
 def shortlist(pile, text, patches, most=6):
@@ -208,7 +209,21 @@ def draft(project, form):
     return begin("answers", stages, work)[0]
 
 
+def recipe(patch):
+    """Hand a coding agent the rules, read from the body, so a pulled recipe is really gone."""
+    worn = next((one for one in usable() if one["id"] == patch and one.get("kind") == "recipe"), None)
+    if not worn:
+        raise Trouble("I'm not wearing that recipe.")
+    reply = run(worn, f"The recipe for: {worn['asked']}", {}, book.stamp())
+    if reply["how"] == "broken":
+        raise Trouble(reply["say"])
+    return {"name": worn["name"], "rules": reply["answer"]["rules"]}
+
+
 def use(patch, said, now):
+    if patch.get("kind") == "recipe":
+        reply = run(patch, said, {}, now)
+        return reply if reply["how"] == "broken" else reply | {"say": brain.write_like(said, patch["name"], reply["answer"]["rules"])}
     return run(patch, said, brain.fill(said, patch, now), now)
 
 
@@ -242,7 +257,7 @@ SEWING = KNITTING[-2:]
 
 def in_the_book(asked):
     """A pattern she already has for this exact job, on or off the sweater."""
-    known = [p for p in book.pages["patches"].values() if p["id"] != book.pages["present"]]
+    known = [p for p in book.pages["patches"].values() if p["id"] != book.pages["present"] and p.get("kind") != "recipe"]
     if not known:
         return None
     near = shortlist("patterns", asked, known)
@@ -412,12 +427,12 @@ def night():
             return rest("My last present is still wrapped, so I didn't start another.")
         entries = near_each_other(book.unanswered())
         if len(entries) < 2:
-            return rest("You didn't repeat yourself, so I rested my hands.")
+            return write_recipe(this)
         this.reach("plan")
         found = brain.spot_repeat(entries)
         numbers = sorted({n for n in found["numbers"] if 0 <= n < len(entries)})
         if len(numbers) < 2 or not found["job"].strip():
-            return rest("You didn't repeat yourself, so I rested my hands.")
+            return write_recipe(this)
         asked = [entries[n] for n in numbers]
         old = in_the_book(found["job"])
         if old:
@@ -435,6 +450,29 @@ def night():
             book.write()
         return {"patch": made["patch"], "say": "I made you something last night."}
     return begin("night", KNITTING, work)
+
+
+def write_recipe(this):
+    """With no small tool to make, knit how you like something written. This needs no AI."""
+    one = recipes.ready()
+    if not one:
+        return rest("You didn't repeat yourself, so I rested my hands.")
+    this.reach("write")
+    entry = recipes.pattern(one)
+    this.reach("try")
+    given = {"request": {}, "now": book.stamp(), "notes": {"kept": 1}, "deadlines": [], "hackathons": []}
+    entry["tests"] = recipes.mark(entry, services.body("/try", {"code": entry["code"], "examples": [given]})["runs"][0])
+    if not entry["tests"][0]["right"]:
+        rest("I tried to write down how you like things, but it came out wrong, so I added nothing.")
+        raise Trouble("The recipe didn't pass its test.")
+    sew(this, entry)
+    recipes.was_knitted(one, entry)
+    services.remember("patterns", entry["id"], f"{entry['name']}. {entry['does']}")
+    say = "I wrote down how you like something written."
+    with book.lock:
+        book.pages["night"] = {"at": book.stamp(), "patch": entry["id"], "say": say}
+        book.write()
+    return {"patch": entry["id"], "say": say}
 
 
 def near_each_other(entries):
