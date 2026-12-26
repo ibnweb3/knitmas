@@ -170,7 +170,7 @@ Make the three answers different from each other. One example should be a tricky
 
 
 def write(made, faults=None, spare=False):
-    """The program itself. The model sees the plan and earlier faults, never the examples' source."""
+    """The program itself. The first try sees only the plan; later tries also see what failed."""
     again = ""
     if faults:
         again = f"""

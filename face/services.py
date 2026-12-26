@@ -6,6 +6,7 @@ which adds the key after the request has left this computer.
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -77,8 +78,13 @@ def think(prompt, shape=None, first=MAIN, temperature=0.2):
     if shape:
         settings |= {"responseMimeType": "application/json", "responseSchema": shape}
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": settings}
+    models = [first, SPARE if first == MAIN else MAIN]
+    if threading.current_thread().name == "job":
+        models *= 2  # nobody is waiting on this answer, so she can afford a second go
     problem = None
-    for model in (first, SPARE if first == MAIN else MAIN):
+    for turn, model in enumerate(models):
+        if turn == 2:
+            time.sleep(25)
         try:
             raw = send(f"{GEMINI}/v1beta/models/{model}:generateContent", body, timeout=45, name="My thinking")
             text = "".join(part.get("text", "") for part in json.loads(raw)["candidates"][0]["content"]["parts"])
