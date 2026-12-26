@@ -14,11 +14,17 @@ She gets uglier as she gets more useful.
 | | |
 |---|---|
 | **Ask** | If a patch covers it, she runs the patch. If not, she answers in her head and says so: "In my head, so check it" |
-| **"Knit me a tool that…"** | Plans, tests, writes and sews on a new patch, usually in under ten seconds |
+| **"Knit me a tool that…"** | Plans, tests, writes and sews on a new patch, usually in under half a minute |
 | **Look at a patch** | What it does, the examples it passed, and the real code |
 | **Pull the thread** | Drag it or press it. That patch and everything knitted after it come off, like real knitting |
 | **Pattern book** | Every patch she ever made. Knit one again without any AI |
 | **Talk** | She listens, and she can speak |
+
+**She hunts hackathons.** Every night she reads the open lists on Devpost and Devfolio, and X too if you connect a search service, and keeps the ones that weren't there before. A patch can read that list, so "show me new online ones with cash" is something she can knit.
+
+**She checks ideas, harshly.** Give her an idea and a link to the event, or paste the rules. She reads the page, searches GitHub and Hacker News, and marks eight things pass, fail or not yet. The model may only point at words. Plain code checks that those words are really on the page or in your idea, and gives the mark. No proof means "not yet". One mark she can never give alone: whether a real person likes it.
+
+**She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, and what is due within two days. She answers one person only.
 
 ## Why it runs on two Sprites
 An agent that writes its own tools will sooner or later write a bad one. So the part that thinks and the part that runs the tools are different computers.
@@ -58,6 +64,8 @@ No service key is ever on a Sprite. Fly adds it on the way out.
 5. On a fail she tries again with the errors in front of her, then once more with fresh examples. After three fails she says so and adds nothing.
 
 ## What she can't do
+- Read event pages on Devpost. They refuse her, so you paste the rules in. The public list of open hackathons does work.
+- Prove an idea is new. She only sees GitHub and Hacker News.
 - The AI writes the examples too, so a wrong idea can pass its own test. That's why every patch shows its examples and its code, and why the thread exists.
 - Patches have no internet, so no weather and no live prices.
 - She reads the diary at 02:00 and makes at most one patch a night.
