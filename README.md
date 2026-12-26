@@ -111,7 +111,12 @@ The first Sprite's address asks for your Fly login. Keep it that way: there is n
 3. Press Start on your bot. On the first Sprite, post `{}` to `/api/phone` to see who pressed it, then post `{"chat": <your number>}`. All posts need the `X-Knitmas: 1` header.
 4. Give her a morning: the same command as her bedtime, with `/api/morning` and the time you wake up.
 
-This sends messages only. To let her hear your replies, port 8081 must be reachable from the internet.
+That sends messages only. To let her hear you, open one small door:
+```
+fly sprites services register <first> doorbell --port 8081
+fly sprites config update <first> --public-service doorbell
+```
+Then post `{"chat": <your number>, "door": "<the doorbell's address>"}` to `/api/phone`. The door is the only public thing on that Sprite. It refuses anyone without a secret that Telegram was given, then ignores everyone but you.
 
 ### Connect your agent
 [agent/knitmas_mcp.py](agent/knitmas_mcp.py) runs on your own computer and uses your Fly login, so her page stays private and there is no key to copy.
