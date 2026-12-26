@@ -47,7 +47,8 @@ No service key is ever on a Sprite. Fly adds it on the way out.
 1. The model writes three examples with expected answers **before** any code exists.
 2. It then writes the code, without being shown those examples.
 3. The body runs the code on them. **Plain rules mark the result, not the AI** ([marking.py](face/marking.py)): every run must have the right shape, at least two of three answers must match, and she can't say the same sentence for different answers.
-4. On a fail she tries again with the errors in front of her, then once more with fresh examples. After three fails she says so and adds nothing.
+4. If a patch remembers things, it also has to read back the notes it wrote itself, an hour later.
+5. On a fail she tries again with the errors in front of her, then once more with fresh examples. After three fails she says so and adds nothing.
 
 ## What she can't do
 - The AI writes the examples too, so a wrong idea can pass its own test. That's why every patch shows its examples and its code, and why the thread exists.

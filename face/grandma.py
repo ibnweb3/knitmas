@@ -7,7 +7,7 @@ import time
 import book
 import brain
 import services
-from marking import mark, shape_problem
+from marking import mark, next_day, next_day_faults, shape_problem
 from services import Trouble
 
 ASKS_FOR_KNITTING = re.compile(
@@ -219,6 +219,9 @@ def knit(this, asked, who):
         runs = services.body("/try", {"code": code, "examples": [test["given"] for test in tests]})["runs"]
         passed, rows, faults = mark(tests, runs, keys)
         if passed:
+            again = next_day(tests, runs)
+            faults = again and next_day_faults(again, services.body("/try", {"code": code, "examples": again})["runs"], keys)
+        if passed and not faults:
             break
         print(f"try {attempt} failed for {made['name']!r}:\n{faults}", flush=True)
     else:

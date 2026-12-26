@@ -1,7 +1,7 @@
 """Marks a patch's test runs. Plain rules, no AI, so she can't talk herself into a pass."""
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def as_time(value):
@@ -70,6 +70,28 @@ def speech_problem(say):
     if re.search(r"(?<=[a-z:] )None\b(?! of)|\bnull\b|\bnan\b|\bnever (minutes|hours|days)|\d{4}-\d\d-\d\dT", say):
         return f'"say" reads like a computer wrote it: {say!r}. Say plainly what is unknown, and say times in words'
     return None
+
+
+def next_day(examples, runs):
+    """Runs that hand a patch the notes it wrote itself, an hour later. Empty if it keeps no notes."""
+    again = []
+    for example, run in zip(examples, runs):
+        wrote, had = run["out"]["notes"], example["given"]["notes"]
+        now = as_time(example["given"]["now"])
+        if wrote and wrote != had and now:
+            later = (now + timedelta(hours=1)).isoformat(timespec="seconds")
+            again += [{**other["given"], "now": later, "notes": wrote} for other in examples]
+    return again[:5]
+
+
+def next_day_faults(again, runs, keys):
+    """We can't know the right answers here, only that it must still run and make sense."""
+    faults = []
+    for given, run in zip(again, runs):
+        wrong = f'it crashed: {run["why"]}' if not run["ok"] else shape_problem(run["out"], keys) or speech_problem(run["out"]["say"])
+        if wrong:
+            faults.append(f"Given {json.dumps(given, ensure_ascii=False)}, where the notes are ones this program wrote itself, {wrong}")
+    return "\n".join(faults[:2])
 
 
 def mark(examples, runs, keys):

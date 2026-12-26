@@ -106,8 +106,9 @@ out:  {"answer": {...}, "say": "...", "notes": {...}}
 2. Write three examples with expected answers, **without seeing the code**.
 3. Write the code.
 4. The body runs the examples. Plain code marks them, not the AI.
-5. A fail: try again with a second model and the errors. Then once more with fresh examples. Then stop and say so.
-6. A pass: the body **saves itself**, then the patch is stitched on.
+5. A patch that remembers things must also read back its own notes, an hour later.
+6. A fail: try again with a second model and the errors. Then once more with fresh examples. Then stop and say so.
+7. A pass: the body **saves itself**, then the patch is stitched on.
 
 **Passing means:** every example runs and gives the right shape, at least two of three answers match, and she doesn't say the same sentence for different answers.
 

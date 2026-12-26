@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "face"))
-from marking import mark, same  # noqa: E402
+from marking import mark, next_day, next_day_faults, same  # noqa: E402
 
 
 def example(answer):
@@ -58,6 +58,21 @@ class Mark(unittest.TestCase):
     def test_extra_key_fails(self):
         odd = {"ok": True, "out": {"answer": {"n": 3, "z": 1}, "say": "3", "notes": {}}}
         self.assertFalse(mark(self.tests, [run(1), run(2), odd], ["n"])[0])
+
+
+class NextDay(unittest.TestCase):
+    given = {"request": {}, "now": "2026-12-28T09:00:00+01:00", "notes": {}, "deadlines": []}
+
+    def test_hands_back_its_own_notes_later(self):
+        ran = {"ok": True, "out": {"answer": {"n": 1}, "say": "1", "notes": {"ate": "2026-12-28T09:00"}}}
+        again = next_day([{"given": self.given}], [ran])
+        self.assertEqual(again[0]["notes"], {"ate": "2026-12-28T09:00"})
+        self.assertEqual(again[0]["now"], "2026-12-28T10:00:00+01:00")
+        self.assertIn("boom", next_day_faults(again, [{"ok": False, "why": "boom"}], ["n"]))
+        self.assertEqual(next_day_faults(again, [ran], ["n"]), "")
+
+    def test_nothing_to_do_without_notes(self):
+        self.assertEqual(next_day([{"given": self.given}], [run(1)]), [])
 
 
 if __name__ == "__main__":

@@ -234,6 +234,7 @@ Write the program. Python 3.14, standard library only.
 - "say" is written for the ear: "3:59 in the morning", not an ISO time.
 - Always print "notes": the updated memory, or the one you were given if nothing changed.
 - Use zoneinfo with place names for time zones (PST and PT mean America/Los_Angeles, EST and ET America/New_York, WAT Africa/Lagos).
+- "now" has an offset and wall-clock times don't. Before comparing, put both in Africa/Lagos time. Never subtract a time with a zone from one without.
 - Keep it short and readable, with a few comments. A person will read it.{again}
 
 Reply with one ```python block and nothing else.""", first=SPARE if spare else MAIN)
