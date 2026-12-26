@@ -55,6 +55,8 @@ def jail(unit, writable):
         "MemorySwapMax": "0",
         "TasksMax": "32",
         "RuntimeMaxSec": str(SECONDS),
+        "KillSignal": "SIGKILL",
+        "TimeoutStopSec": "1",
     }
     if writable:
         rules["ReadWritePaths"] = str(SWEATER)

@@ -121,7 +121,7 @@ out:  {"answer": {...}, "say": "...", "notes": {...}}
 
 Notes and diary live on the face, so they survive. The pattern does too, so a patch can be knitted again.
 
-**Why not just delete the file?** A bad patch can do more than sit there. It can damage other patches or fill the disk. Going back to a save undoes all of it without having to know what it did.
+**Why not just delete the file?** A program an AI wrote can do more than sit there. A stitched patch can leave files behind and fill the disk, and no lock is perfect. Going back to a save undoes all of it without having to know what it did.
 
 ## 6. Safety
 - The body has no services and no internet. Blocking the internet alone does **not** block Fly's connectors; the connector's own access rule does. Check both.
