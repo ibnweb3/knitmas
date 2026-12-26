@@ -8,6 +8,8 @@ Don't like it? Grab the loose thread and pull. Her **whole computer** goes back 
 
 She gets uglier as she gets more useful.
 
+**[Pull a thread yourself](https://knitmas-bwo3s.sprites.app)**, no login. Judging? [Start here](https://knitmas-bwo3s.sprites.app/judges).
+
 ## What you can do
 | | |
 |---|---|
@@ -29,9 +31,14 @@ An agent that writes its own tools will sooner or later write a bad one. So the 
 | Runs code an AI wrote | Never | Yes, locked in |
 | Pulling the thread | Untouched, so your notes survive | Goes back to a checkpoint |
 
-Before each patch is sewn on, the body takes a Sprite checkpoint of itself. Pulling a thread restores it. The page waits until the body has restarted and reports exactly the right patches, and the timer you see is that real time. In our runs it took about 6 to 7 seconds.
+Before each patch is sewn on, the body takes a Sprite checkpoint of itself. Pulling a thread restores it. The page waits until the body has restarted and reports exactly the right patches, and the timer you see is that real time. In our runs it took about 6 to 8 seconds.
 
 **Why not just delete the file?** A program can leave things behind that you don't know about. Going back undoes all of it.
+
+### The public copy
+Strangers get a third Sprite with no services, no internet and nobody's notes. The page and the patches share it on purpose: pull the thread and the server behind the page goes back in time too, while your browser waits for it.
+
+It can't think, so it may ask the face for one thing: a night's work on one of four made-up diaries, by number. Visitors press buttons and never type, so there is nothing to inject. One visitor holds the wool at a time, for 90 seconds after their last press. The code is in [public/](public/).
 
 ## The connectors
 No service key is ever on a Sprite. Fly adds it on the way out.
@@ -59,6 +66,8 @@ No service key is ever on a Sprite. Fly adds it on the way out.
 ## What the lock has been tested against
 [tests/nasty.py](tests/nasty.py) sews on a patch that means harm. It could not delete the saves, become admin, read the worker's code, reach the internet or the services, or touch other patches. Endless loops, memory hogs, fork bombs and floods of output are stopped. It *can* leave files on the body's disk. Pulling its thread removes them.
 
+The public page knits at most 60 nights a day, to leave some of the free AI allowance for real life. After that she brings a patch she made earlier and says so.
+
 ## Run your own
 You need the [Fly CLI](https://fly.io/docs/flyctl/install/), two Sprites, and connectors for the four services.
 
@@ -83,6 +92,8 @@ You need the [Fly CLI](https://fly.io/docs/flyctl/install/), two Sprites, and co
 The first Sprite's address asks for your Fly login. Keep it that way: there is no other lock on the page.
 
 Tests: `python tests/test_marking.py` and `tests/test_book.py` run anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
+
+For the public copy: create a third Sprite, deny all its outgoing internet, run `OPEN=<third> ./deploy.sh public`, then make its address public.
 
 ## Made with
 Python's standard library, one HTML page, plain CSS and JavaScript. No packages to install. The code was written with Claude Code. The design is in [DESIGN.md](DESIGN.md).

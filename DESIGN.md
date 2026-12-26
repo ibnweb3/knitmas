@@ -129,3 +129,15 @@ Notes and diary live on the face, so they survive. The pattern does too, so a pa
 - Patches run as a throwaway user with limits on time, memory and processes, and no way to reach the saves.
 - The private page is behind a Fly.io login.
 - Google may use what is sent on its free tier to improve its products, so the page says: don't tell her secrets.
+
+## The public copy
+| Choice | Why |
+|---|---|
+| A third Sprite with no services and no internet | A stranger can never reach real notes or connectors |
+| Page and patches on the same Sprite | The visitor sees the page itself go back in time |
+| Buttons only, no typing | Nothing to inject, and nobody can use up the AI allowance with long requests |
+| The face lends its thinking by diary number, through one small service | The public Sprite can ask for nothing else |
+| New patterns are tried on at the public Sprite | They never run beside the real patches |
+| One visitor at a time, 90 seconds after the last press, with a signed ticket | A visitor keeps their turn even though the server forgets them when it goes back |
+| The next visitor gets her starting three patches back | Everyone sees the same beginning |
+| Every update takes all patches off first | Old saves hold old code |
