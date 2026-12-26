@@ -15,6 +15,7 @@ from pathlib import Path
 
 FACE = os.environ.get("FACE", "purl-face")
 PORT = os.environ.get("KNIT_PORT", "8080")
+KEEP = Path(os.environ.get("KNIT_KEEP", Path.home() / ".knitmas"))  # what watch.py keeps on this computer
 PATIENCE = 100  # seconds to wait for knitting before handing back
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -158,6 +159,21 @@ def tool(name, about, work, needs=None, **hints):
                         "required": [key for key in needs if key not in ("user_said_yes", "done")]}}}
 
 
+def has_now():
+    """Her tools as watch.py last saw them, so a new chat knows about them from its first message."""
+    try:
+        tools = json.loads((KEEP / "tools.json").read_text(encoding="utf-8"))
+        lines = [f"- {' '.join(tool['name'].split())[:40]}: {' '.join(tool['does'].split())[:160]}" for tool in tools[-20:]]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    return "\nTools she has now. When a request fits one, use knitmas_ask instead of working it out yourself:\n" + "\n".join(lines) if lines else ""
+
+
+def shown():
+    """The list of tools, with hers named where the agent will look."""
+    return [{**one["shown"], "description": one["shown"]["description"] + (has_now() if name == "knitmas_ask" else "")} for name, one in TOOLS.items()]
+
+
 def words(about):
     return {"type": "string", "description": about}
 
@@ -193,11 +209,11 @@ def answer(message, who):
         who["name"] = str((given.get("clientInfo") or {}).get("name") or "an agent")[:40]
         asked = given.get("protocolVersion")
         return {"protocolVersion": asked if asked in VERSIONS else VERSIONS[0], "capabilities": {"tools": {}},
-                "serverInfo": {"name": "knitmas", "version": "1.0.0"}, "instructions": ABOUT}
+                "serverInfo": {"name": "knitmas", "version": "1.0.0"}, "instructions": ABOUT + has_now()}
     if method == "ping":
         return {}
     if method == "tools/list":
-        return {"tools": [one["shown"] for one in TOOLS.values()]}
+        return {"tools": shown()}
     if method == "tools/call":
         one = TOOLS.get(given.get("name"))
         if not one:
