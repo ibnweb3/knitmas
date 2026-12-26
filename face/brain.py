@@ -228,7 +228,7 @@ Write the program. Python 3.14, standard library only.
 - Read with json.load(sys.stdin). Print only the final JSON object, once.
 - Any field in "request" can be null or missing. Notes can be {{}}. Neither may crash it.
 - "answer" always has exactly the plan's answer keys, with null for unknown. Data only, no sentences.
-- "say" must state the result itself, with the real values in it, and name every item of a list. If something is missing, "say" asks for it.
+- "say" must state the result itself, with the real values in it, and name every item of a list, with when each deadline is due. Leave out what is unknown, or say plainly that you don't know it. If something is missing, "say" asks for it.
 - A key of kind items is a list where every entry is exactly {ITEM}. A list key holds texts only.
 - Times in "request" arrive as {WALL}. Give times in "answer" the same way.
 - "say" is written for the ear: "3:59 in the morning", not an ISO time.

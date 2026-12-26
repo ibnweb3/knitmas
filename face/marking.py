@@ -1,5 +1,6 @@
 """Marks a patch's test runs. Plain rules, no AI, so she can't talk herself into a pass."""
 import json
+import re
 from datetime import datetime
 
 
@@ -64,12 +65,19 @@ def shape_problem(out, keys):
     return None
 
 
+def speech_problem(say):
+    """Catches computer talk while a patch is still being tested."""
+    if re.search(r"(?<=[a-z:] )None\b(?! of)|\bnull\b|\bnan\b|\bnever (minutes|hours|days)|\d{4}-\d\d-\d\dT", say):
+        return f'"say" reads like a computer wrote it: {say!r}. Say plainly what is unknown, and say times in words'
+    return None
+
+
 def mark(examples, runs, keys):
     """Return (passed, rows for the patch card, faults to show the model)."""
     rows, faults = [], []
     for example, run in zip(examples, runs):
         out = run.get("out")
-        broken = f'it crashed: {run["why"]}' if not run["ok"] else shape_problem(out, keys)
+        broken = f'it crashed: {run["why"]}' if not run["ok"] else shape_problem(out, keys) or speech_problem(out["say"])
         right = broken is None and same(example["answer"], out["answer"])
         rows.append({"about": example["about"], "given": example["given"], "expected": example["answer"],
                      "got": out["answer"] if broken is None else None, "said": out["say"] if broken is None else "",

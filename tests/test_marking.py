@@ -51,6 +51,10 @@ class Mark(unittest.TestCase):
     def test_parrot_fails(self):
         self.assertFalse(mark(self.tests, [run(1, "Done!"), run(2, "Done!"), run(3)], ["n"])[0])
 
+    def test_computer_talk_fails(self):
+        self.assertFalse(mark(self.tests, [run(1), run(2), run(3, "You last ate None minutes ago")], ["n"])[0])
+        self.assertTrue(mark(self.tests, [run(1), run(2), run(3, "None of them are due.")], ["n"])[0])
+
     def test_extra_key_fails(self):
         odd = {"ok": True, "out": {"answer": {"n": 3, "z": 1}, "say": "3", "notes": {}}}
         self.assertFalse(mark(self.tests, [run(1), run(2), odd], ["n"])[0])

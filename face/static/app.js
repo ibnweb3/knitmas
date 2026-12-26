@@ -146,12 +146,10 @@ function drawDiary() {
 // ---------- The thread ----------
 
 const REST = { x: 566, y: 612 };  // in the sweater's own measurements
-let yarnAt = REST;
 
 function placeThread(point) {
   const svg = sweater.querySelector("svg");
   if (!svg || $("thread").hidden) return;
-  yarnAt = point;
   // Slack wool hangs in a loop, and the loop straightens as it is pulled.
   const slack = Math.max(0, 1 - Math.hypot(point.x - REST.x, point.y - REST.y) / 110) * 62;
   const middle = (416 + point.x) / 2, low = Math.max(612, point.y) + slack;
@@ -162,7 +160,14 @@ function placeThread(point) {
   const box = sweater.parentElement.getBoundingClientRect();
   $("thread").style.translate = `${at.x - box.x}px ${at.y - box.y}px`;
 }
-const restThread = () => placeThread(REST);
+function restThread() {
+  const svg = sweater.querySelector("svg");
+  if (!svg) return;
+  // On a narrow screen, hang the handle a little further in so it stays on the page.
+  const edge = sweater.parentElement.getBoundingClientRect().right - 58;
+  const most = new DOMPoint(edge, 0).matrixTransform(svg.getScreenCTM().inverse()).x;
+  placeThread({ x: Math.min(REST.x, most), y: REST.y + (most < REST.x ? 24 : 0) });
+}
 
 let drag = null, dragged = false;
 $("thread").addEventListener("pointerdown", event => {
@@ -400,8 +405,8 @@ $("sound").addEventListener("click", () => {
   if (soundOn) speak($("say").textContent); else audio?.pause();
 });
 addEventListener("pointermove", event => { if (!root.classList.contains("calm")) look(sweater, event.clientX, event.clientY); }, { passive: true });
-addEventListener("resize", () => placeThread(yarnAt));
-document.fonts.ready.then(() => placeThread(yarnAt));
+addEventListener("resize", restThread);
+document.fonts.ready.then(restThread);
 
 function greet() {
   if (state.present) return tell("I made you something last night.", { buttons: [button("Unwrap it", openPresent)] });
@@ -411,7 +416,8 @@ function greet() {
   }
   const damaged = state.worn.find(id => state.patches[id].damaged);
   if (damaged) return tell(`Something has chewed my ${state.patches[damaged].name} patch. Pull the newest thread and I'll be right again.`);
-  tell(state.night && !state.night.patch ? state.night.say : "What do you need?");
+  const morning = state.night && !state.night.patch && Date.now() - new Date(state.night.at) < 12 * 3600e3;
+  tell(morning ? state.night.say : "What do you need?");
 }
 
 (async function hello() {

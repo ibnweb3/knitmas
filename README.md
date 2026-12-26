@@ -1,3 +1,89 @@
 # Knitmas
 
 > I build alone at home. Every night, my AI grandma knits me a new tool. If I hate it, I pull the thread.
+
+Knitmas is a personal agent that looks like an ugly Christmas sweater with a grandma in it. Ask her the same kind of thing twice and she notices. Overnight she writes a small program that does it, tests it, and sews it on as a patch. In the morning there's a present on the sweater.
+
+Don't like it? Grab the loose thread and pull. Her **whole computer** goes back to how it was before that patch.
+
+She gets uglier as she gets more useful.
+
+## What you can do
+| | |
+|---|---|
+| **Ask** | If a patch covers it, she runs the patch. If not, she answers in her head and says so: "In my head, so check it" |
+| **"Knit me a tool that…"** | Plans, tests, writes and sews on a new patch, usually in under ten seconds |
+| **Look at a patch** | What it does, the examples it passed, and the real code |
+| **Pull the thread** | Drag it or press it. That patch and everything knitted after it come off, like real knitting |
+| **Pattern book** | Every patch she ever made. Knit one again without any AI |
+| **Talk** | She listens, and she can speak |
+
+## Why it runs on two Sprites
+An agent that writes its own tools will sooner or later write a bad one. So the part that thinks and the part that runs the tools are different computers.
+
+| | The face | The body |
+|---|---|---|
+| Does | The page, thinking, your notes, her diary | Runs the patches |
+| Services | Gemini, Deepgram, Box, Pinecone | None. All four refuse it |
+| Internet | Yes | None |
+| Runs code an AI wrote | Never | Yes, locked in |
+| Pulling the thread | Untouched, so your notes survive | Goes back to a checkpoint |
+
+Before each patch is sewn on, the body takes a Sprite checkpoint of itself. Pulling a thread restores it. The page waits until the body has restarted and reports exactly the right patches, and the timer you see is that real time. In our runs it took about 6 to 7 seconds.
+
+**Why not just delete the file?** A program can leave things behind that you don't know about. Going back undoes all of it.
+
+## The connectors
+No service key is ever on a Sprite. Fly adds it on the way out.
+
+| Connector | What it does here |
+|---|---|
+| **Gemini** | Understands requests, plans patches, writes the examples and the code |
+| **Pinecone** | Finds patterns and diary entries by meaning, once there are more than a handful |
+| **Box** | Her reading pile. Drop a text file in the folder and ask about it |
+| **Deepgram** | Her ears and her voice |
+
+## How she knows a patch works
+1. The model writes three examples with expected answers **before** any code exists.
+2. It then writes the code, without being shown those examples.
+3. The body runs the code on them. **Plain rules mark the result, not the AI** ([marking.py](face/marking.py)): every run must have the right shape, at least two of three answers must match, and she can't say the same sentence for different answers.
+4. On a fail she tries again with the errors in front of her, then once more with fresh examples. After three fails she says so and adds nothing.
+
+## What she can't do
+- The AI writes the examples too, so a wrong idea can pass its own test. That's why every patch shows its examples and its code, and why the thread exists.
+- Patches have no internet, so no weather and no live prices.
+- She reads the diary at 02:00 and makes at most one patch a night.
+- She uses Gemini's free tier. Google may use what is sent there, so don't tell her secrets.
+
+## What the lock has been tested against
+[tests/nasty.py](tests/nasty.py) sews on a patch that means harm. It could not delete the saves, become admin, read the worker's code, reach the internet or the services, or touch other patches. Endless loops, memory hogs, fork bombs and floods of output are stopped. It *can* leave files on the body's disk. Pulling its thread removes them.
+
+## Run your own
+You need the [Fly CLI](https://fly.io/docs/flyctl/install/), two Sprites, and connectors for the four services.
+
+1. Create two Sprites and deny all outgoing internet on the second.
+2. Create the connectors. In each one, allow **only** the first Sprite's name. Blocking the internet does not block connectors, so this step is the real lock.
+3. In Pinecone, create an index named `knitmas` with the hosted `multilingual-e5-large` model and the field `text`. In Box, create a folder.
+4. Put the connector ids in `.env`. These are ids, not keys:
+   ```
+   KNIT_GEMINI=...
+   KNIT_DEEPGRAM=...
+   KNIT_PINECONE=...
+   KNIT_BOX=...
+   KNIT_BOX_FOLDER=...
+   ```
+5. Deploy: `FACE=<first> BODY=<second> ./deploy.sh`
+6. Give her a bedtime:
+   ```
+   fly sprites automations create -s <first> night-knitting --cron "0 2 * * *" --timezone Africa/Lagos \
+     --exec -- curl -fsS -m 280 -H "X-Knitmas: 1" -d "{}" http://127.0.0.1:8080/api/night
+   ```
+
+The first Sprite's address asks for your Fly login. Keep it that way: there is no other lock on the page.
+
+Tests: `python tests/test_marking.py` runs anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
+
+## Made with
+Python's standard library, one HTML page, plain CSS and JavaScript. No packages to install. The code was written with Claude Code. The design is in [DESIGN.md](DESIGN.md).
+
+Fonts: Atkinson Hyperlegible and Mountains of Christmas, both under open licences.
