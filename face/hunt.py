@@ -81,8 +81,14 @@ def x_posts():
     return from_posts(posts)
 
 
+def says_amount(text, amount):
+    """Is this prize really written in the post, as 50,000 or 50000 or 50K?"""
+    ways = {f"{amount:,.0f}", f"{amount:.0f}", f"{amount / 1e3:g}k", f"{amount / 1e6:g}m"}
+    return any(re.search(rf"(?<![\d.,]){re.escape(way)}(?![\d]|[.,]\d)", text, re.I) for way in ways)
+
+
 def from_posts(posts):
-    """Pull hackathons out of posts. A link only counts if it is really in that post."""
+    """Pull hackathons out of posts. A link, a prize or a day only counts if it is really in that post."""
     found = {}
     for pick in brain.hackathons_in_posts([post["text"] for post in posts], book.stamp()) if posts else []:
         if not 0 <= pick["post"] < len(posts):
@@ -92,14 +98,18 @@ def from_posts(posts):
             continue
         try:
             closes = datetime.fromisoformat(pick["closes"]).date().isoformat()
+            if not re.search(rf"(?<!\d)0?{int(closes[8:])}(?!\d)", post["text"]):
+                closes = None
         except (ValueError, TypeError):
             closes = None
+        prize = pick["prize_usd"] or 0.0
+        prize = prize if says_amount(post["text"], prize) else 0.0
         link = research.follow(pick["link"])
         if not link or urllib.parse.urlsplit(link).hostname in ("x.com", "twitter.com", "pic.x.com"):
             continue
         author = (post.get("author") or {}).get("username") or ""
-        found[f"x:{link.partition('?')[0].rstrip('/')}"] = entry(pick["name"], link, closes, pick["online"], pick["prize_usd"] or 0.0,
-                                                                f'${pick["prize_usd"]:,.0f}' if pick["prize_usd"] else "", None, source="X", by=author)
+        found[f"x:{link.partition('?')[0].rstrip('/')}"] = entry(pick["name"], link, closes, pick["online"], prize,
+                                                                f"${prize:,.0f}" if prize else "", None, source="X", by=author)
     return found
 
 
@@ -122,6 +132,9 @@ def hunt():
             known = book.pages["hackathons"]
             mine = {key: event for key, event in known.items() if key.startswith(name + ":")}
             links = {event["link"].rstrip("/") for event in known.values()}
+            if name == "x":  # a list we already read knows more than a post does
+                elsewhere = {event["link"].rstrip("/") for key, event in known.items() if not key.startswith("x:")}
+                seen = {key: event for key, event in seen.items() if event["link"].partition("?")[0].rstrip("/") not in elsewhere}
             for key, event in seen.items():
                 old = mine.get(key)
                 event["found"] = old["found"] if old else book.stamp()
@@ -152,7 +165,7 @@ def open_now():
     rows = [event for event in book.pages["hackathons"].values() if not event["closes"] or event["closes"] >= today]
     rows.sort(key=lambda event: event["closes"] or "9999")
     return [{"name": e["name"], "closes": e["closes"], "online": e["online"], "prize_usd": e["prize"] if e["prize"] and "$" in e["prize_text"] else None,
-             "cash": bool(e["cash"]), "topics": e["topics"], "found": e["found"], "link": e["link"]} for e in rows]
+             "cash": bool(e["cash"]), "topics": e["topics"], "found": e["found"], "link": e["link"], "by": e["by"]} for e in rows]
 
 
 def untold():

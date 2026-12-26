@@ -15,7 +15,7 @@ RULES = """HOW A PATCH WORKS
 A patch is one small Python program. It reads one JSON object from standard input and prints one JSON object.
 Input:  {"request": {...the fields in the plan...}, "now": "2026-12-28T09:00:00+01:00", "notes": {...what it remembered last time, {} at first...}, "deadlines": [{"name": "...", "due": "2026-12-29T21:00:00+01:00"}],
          "hackathons": [{"name": "...", "closes": "2027-01-25" or null, "online": true, "prize_usd": 2500 or null, "cash": true, "topics": ["Design"], "found": "2026-12-26T02:00:00+01:00", "link": "https://..."}]}
-"deadlines" are ones the person has already entered. "hackathons" are ones open on Devpost right now, and "found" is when each first appeared. Both are [] unless the plan uses them.
+"deadlines" are ones the person has already entered. "hackathons" are ones open right now, and "found" is when each first appeared. Both are [] unless the plan uses them.
 Output: {"answer": {...exactly the answer keys in the plan, every time...}, "say": "one or two short spoken sentences", "notes": {...what to remember for next time...}}
 It has no internet, no files and no other services. "now" is always given in Nigeria time (Africa/Lagos, +01:00)."""
 

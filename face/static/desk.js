@@ -19,8 +19,8 @@ export function hackathonRow(event) {
   const row = element("li"), text = element("div"), name = element("div");
   name.append(link(event.link, event.name));
   if (isNew(event)) name.append(" ", element("span", "New", "fresh"));
-  const prize = event.prize_usd && `$${event.prize_usd.toLocaleString("en")}${event.cash ? "" : ", not marked as cash"}`;
-  text.append(name, element("p", [event.closes ? `Closes ${day(event.closes)}` : "No closing date given", prize, event.online ? "Online" : "In person"].filter(Boolean).join(" · ")));
+  const prize = event.prize_usd && `$${event.prize_usd.toLocaleString("en")}${event.cash || event.by ? "" : ", not marked as cash"}`;
+  text.append(name, element("p", [event.closes ? `Closes ${day(event.closes)}` : "No closing date given", prize, event.online ? "Online" : "In person", event.by && `From a post on X by @${event.by}, so check the page`].filter(Boolean).join(" · ")));
   row.append(text);
   return row;
 }

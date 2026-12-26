@@ -71,6 +71,13 @@ class Reading(unittest.TestCase):
         with mock.patch("brain.hackathons_in_posts", return_value=[pick]):
             self.assertEqual(hunt.from_posts([{"text": "Enter at https://real.example/x"}]), {})
 
+    def test_a_prize_and_a_day_must_be_in_the_post(self):
+        pick = {"post": 0, "name": "Jam", "link": "https://real.example/x", "closes": "2027-01-11", "prize_usd": 50000, "online": True}
+        for text, prize, closes in (("$50k, ends 11 Jan", 50000, "2027-01-11"), ("$50,000 until Jan 12", 50000, None), ("$150,000, 11 Jan", 0, "2027-01-11")):
+            with mock.patch("brain.hackathons_in_posts", return_value=[pick]), mock.patch("research.follow", side_effect=lambda link: link):
+                found = hunt.from_posts([{"text": f"{text} https://real.example/x"}])["x:https://real.example/x"]
+            self.assertEqual((found["prize"], found["closes"]), (prize, closes))
+
 
 class Phone(unittest.TestCase):
     def update(self, chat, sender, number=1):
