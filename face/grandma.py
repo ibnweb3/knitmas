@@ -110,7 +110,9 @@ def shortlist(pile, text, patches, most=6):
     if order is None:
         return patches
     known = {patch["id"]: patch for patch in patches}
-    return [known[found] for found in order if found in known][:most] or patches
+    close = [found for found in order if found in known][:most]
+    newest = [patch["id"] for patch in patches[-2:]]  # Pinecone needs a moment before it can find these
+    return [known[found] for found in dict.fromkeys(close + newest)]
 
 
 # ---------- Daytime ----------
@@ -178,8 +180,9 @@ def in_the_book(asked):
     if not known:
         return None
     near = shortlist("patterns", asked, known)
-    picked = brain.choose(asked, near, [], book.stamp())
-    return next((p for p in near if p["id"] == picked["patch"] and picked["patch_really_does_this"]), None)
+    near.sort(key=lambda patch: patch["id"] not in book.pages["worn"])  # one she's wearing comes first
+    found = brain.same_job(asked, near)
+    return next((p for p in near if p["id"] == found), None)
 
 
 def knit_or_offer(asked, fresh=False):

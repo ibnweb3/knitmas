@@ -113,6 +113,20 @@ Greetings, chat, opinions and things that need the internet don't count.
 
 # ---------- Knitting ----------
 
+def same_job(asked, patches):
+    """The id of a pattern that already does this job, or "none"."""
+    tools = "\n".join(f'- {p["id"]}: {p["name"]}. {p["does"]} (first asked for as: {show(p["asked"])})' for p in patches)
+    return think(f"""Someone wants a small tool made:
+{show(asked)}
+
+Tools that already exist:
+{tools}
+
+"compare": for the closest one, say what each does and whether a request for the new tool could be answered by the old one.
+"id": the id of the existing tool if it could answer the same requests, even when it is worded differently or does slightly more. Otherwise "none". The same topic with a different result is not the same job.""",
+                 form(compare=TEXT, id=TEXT), temperature=0)["id"]
+
+
 def plan(asked):
     field = form(name={"type": "STRING", "description": "snake_case"},
                  kind={"type": "STRING", "enum": list(KINDS)}, options=many(TEXT), about=TEXT)
