@@ -1,0 +1,456 @@
+[
+ {
+  "id": "98563b7948",
+  "name": "Hackathon deadlines soon",
+  "does": "Lists hackathon deadlines due in the next 7 days with their due times.",
+  "picture": "calendar",
+  "asked": "Tell me which of my hackathon deadlines are due in the next 7 days, each with when it is due",
+  "by": "you",
+  "knitted": "2026-12-26T10:12:02+01:00",
+  "tries": 1,
+  "plan": {
+   "possible": true,
+   "why_not": "",
+   "keeps_records": false,
+   "name": "Hackathon deadlines soon",
+   "does": "Lists hackathon deadlines due in the next 7 days with their due times.",
+   "fields": [],
+   "answer_keys": [
+    {
+     "name": "deadlines_due_soon",
+     "kind": "items",
+     "options": [],
+     "about": "List of hackathon deadlines due in the next 7 days, where time is the due time and number is always null."
+    }
+   ],
+   "notes_shape": "nothing",
+   "uses_deadlines": true,
+   "rules": "Filter the deadlines to include only those whose due time is between now and 7 days from now. Calculate the 7 days window from the given 'now' time. Order the deadlines from soonest to latest. If a deadline has no due time or is outside the 7 days window, exclude it. If no deadlines are due in the next 7 days, return an empty list for the answer key.",
+   "picture": "calendar"
+  },
+  "code": "import sys\nimport json\nfrom datetime import datetime, timedelta\nfrom zoneinfo import ZoneInfo\n\n# Read input JSON from standard input\ndata = json.load(sys.stdin)\nrequest = data.get(\"request\") or {}\nnow_str = data.get(\"now\")\ndeadlines = data.get(\"deadlines\") or []\n\n# Parse 'now' in Africa/Lagos time (+01:00)\nlagos_tz = ZoneInfo(\"Africa/Lagos\")\nnow_dt = datetime.fromisoformat(now_str)\nif now_dt.tzinfo is None:\n    now_dt = now_dt.replace(tzinfo=lagos_tz)\nelse:\n    now_dt = now_dt.astimezone(lagos_tz)\n\n# Calculate the 7-day window\nwindow_end = now_dt + timedelta(days=7)\n\nfiltered_deadlines = []\nfor d in deadlines:\n    due_str = d.get(\"due\")\n    if not due_str:\n        continue\n    \n    # Wall-clock time without zone, interpreted in Africa/Lagos\n    try:\n        due_dt = datetime.fromisoformat(due_str).replace(tzinfo=lagos_tz)\n    except ValueError:\n        continue\n        \n    # Check if due time is between now and 7 days from now\n    if now_dt <= due_dt <= window_end:\n        filtered_deadlines.append((due_dt, d.get(\"name\", \"Unnamed\")))\n\n# Order deadlines from soonest to latest\nfiltered_deadlines.sort(key=lambda x: x[0])\n\nanswer_list = []\nspoken_items = []\n\nfor due_dt, name in filtered_deadlines:\n    # Format time for answer: YYYY-MM-DDTHH:MM\n    time_formatted = due_dt.strftime(\"%Y-%m-%dT%H:%M\")\n    answer_list.append({\n        \"name\": name,\n        \"time\": time_formatted,\n        \"number\": None\n    })\n    \n    # Format time for the ear (e.g., \"9 in the evening on Tuesday\")\n    hour = due_dt.hour\n    minute = due_dt.minute\n    \n    if minute == 0:\n        if hour == 0:\n            time_phrase = \"midnight\"\n        elif hour == 12:\n            time_phrase = \"noon\"\n        elif hour < 12:\n            time_phrase = f\"{hour} in the morning\"\n        elif hour < 18:\n            time_phrase = f\"{hour - 12} in the afternoon\"\n        else:\n            time_phrase = f\"{hour - 12} in the evening\"\n    else:\n        if hour == 0:\n            time_phrase = f\"12:{minute:02d} in the night\"\n        elif hour < 12:\n            time_phrase = f\"{hour}:{minute:02d} in the morning\"\n        elif hour < 18:\n            h = hour if hour == 12 else hour - 12\n            time_phrase = f\"{h}:{minute:02d} in the afternoon\"\n        else:\n            h = 12 if hour == 12 else hour - 12\n            time_phrase = f\"{h}:{minute:02d} in the evening\"\n            \n    day_phrase = due_dt.strftime(\"%A\")\n    spoken_items.append(f\"{name} due at {time_phrase} on {day_phrase}\")\n\n# Construct the spoken message\nif spoken_items:\n    if len(spoken_items) == 1:\n        say_text = f\"You have one hackathon deadline soon: {spoken_items[0]}.\"\n    else:\n        items_str = \", \".join(spoken_items[:-1]) + f\", and {spoken_items[-1]}\"\n        say_text = f\"You have {len(spoken_items)} hackathon deadlines due soon: {items_str}.\"\nelse:\n    say_text = \"You have no hackathon deadlines due in the next 7 days.\"\n\n# Build final output\noutput = {\n    \"answer\": {\n        \"deadlines_due_soon\": answer_list\n    },\n    \"say\": say_text,\n    \"notes\": data.get(\"notes\", {})\n}\n\nprint(json.dumps(output))\n",
+  "tests": [
+   {
+    "about": "One hackathon deadline within the 7-day window",
+    "given": {
+     "request": {},
+     "now": "2026-12-26T10:00:00+01:00",
+     "notes": {},
+     "deadlines": [
+      {
+       "name": "Alpha Hack",
+       "due": "2026-12-30T15:00:00+01:00"
+      },
+      {
+       "name": "Beta Hack",
+       "due": "2027-01-10T15:00:00+01:00"
+      }
+     ]
+    },
+    "expected": {
+     "deadlines_due_soon": [
+      {
+       "name": "Alpha Hack",
+       "time": "2026-12-30T15:00",
+       "number": null
+      }
+     ]
+    },
+    "got": {
+     "deadlines_due_soon": [
+      {
+       "name": "Alpha Hack",
+       "time": "2026-12-30T15:00",
+       "number": null
+      }
+     ]
+    },
+    "said": "You have one hackathon deadline soon: Alpha Hack due at 3 in the afternoon on Wednesday.",
+    "right": true,
+    "broken": null
+   },
+   {
+    "about": "No deadlines due in the next 7 days",
+    "given": {
+     "request": {},
+     "now": "2026-12-26T10:00:00+01:00",
+     "notes": {},
+     "deadlines": [
+      {
+       "name": "Old Hack",
+       "due": "2026-12-20T15:00:00+01:00"
+      },
+      {
+       "name": "Distant Hack",
+       "due": "2027-02-01T15:00:00+01:00"
+      }
+     ]
+    },
+    "expected": {
+     "deadlines_due_soon": []
+    },
+    "got": {
+     "deadlines_due_soon": []
+    },
+    "said": "You have no hackathon deadlines due in the next 7 days.",
+    "right": true,
+    "broken": null
+   },
+   {
+    "about": "Tricky case with multiple deadlines ordered correctly and one exactly on the boundary",
+    "given": {
+     "request": {},
+     "now": "2026-12-26T10:00:00+01:00",
+     "notes": {},
+     "deadlines": [
+      {
+       "name": "Gamma Hack",
+       "due": "2027-01-02T10:00:00+01:00"
+      },
+      {
+       "name": "Delta Hack",
+       "due": "2026-12-27T08:00:00+01:00"
+      }
+     ]
+    },
+    "expected": {
+     "deadlines_due_soon": [
+      {
+       "name": "Delta Hack",
+       "time": "2026-12-27T08:00",
+       "number": null
+      },
+      {
+       "name": "Gamma Hack",
+       "time": "2027-01-02T10:00",
+       "number": null
+      }
+     ]
+    },
+    "got": {
+     "deadlines_due_soon": [
+      {
+       "name": "Delta Hack",
+       "time": "2026-12-27T08:00",
+       "number": null
+      },
+      {
+       "name": "Gamma Hack",
+       "time": "2027-01-02T10:00",
+       "number": null
+      }
+     ]
+    },
+    "said": "You have 2 hackathon deadlines due soon: Delta Hack due at 8 in the morning on Sunday, and Gamma Hack due at 10 in the morning on Saturday.",
+    "right": true,
+    "broken": null
+   }
+  ],
+  "questions": [
+   {
+    "said": "What's due this week?",
+    "request": {}
+   }
+  ]
+ },
+ {
+  "id": "c566cefa07",
+  "name": "Nigeria Time Converter",
+  "does": "Convert any given time and place into Nigeria time and state the day.",
+  "picture": "clock",
+  "asked": "Turn a time in any place into Nigeria time, and say the day",
+  "by": "you",
+  "knitted": "2026-12-26T10:12:10+01:00",
+  "tries": 1,
+  "plan": {
+   "possible": true,
+   "why_not": "",
+   "keeps_records": false,
+   "name": "Nigeria Time Converter",
+   "does": "Convert any given time and place into Nigeria time and state the day.",
+   "fields": [
+    {
+     "name": "input_time",
+     "kind": "time",
+     "options": [],
+     "about": "The local time to convert"
+    },
+    {
+     "name": "input_zone",
+     "kind": "zone",
+     "options": [],
+     "about": "The time zone or place name of the input time"
+    }
+   ],
+   "answer_keys": [
+    {
+     "name": "nigeria_time",
+     "kind": "time",
+     "options": [],
+     "about": "The converted time in Nigeria time"
+    },
+    {
+     "name": "nigeria_day",
+     "kind": "text",
+     "options": [],
+     "about": "The name of the day in Nigeria"
+    }
+   ],
+   "notes_shape": "nothing",
+   "uses_deadlines": false,
+   "rules": "Interpret the input_time according to the input_zone place name, accounting for daylight saving time rules if applicable. Convert this absolute moment into Africa/Lagos (+01:00) time. The nigeria_time answer key should be formatted as YYYY-MM-DDTHH:MM and nigeria_day should be the full name of the weekday in Nigeria. If any field is missing, both answer keys must be null.",
+   "picture": "clock"
+  },
+  "code": "import json\nimport sys\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo, ZoneInfoNotFoundError\n\n# Read input JSON\ndata = json.load(sys.stdin)\nreq = data.get(\"request\") or {}\nnotes = data.get(\"notes\") or {}\n\ninput_time_str = req.get(\"input_time\")\ninput_zone_str = req.get(\"input_zone\")\n\n# Time zone abbreviation/alias mapping\nzone_aliases = {\n    \"PST\": \"America/Los_Angeles\",\n    \"PDT\": \"America/Los_Angeles\",\n    \"PT\": \"America/Los_Angeles\",\n    \"EST\": \"America/New_York\",\n    \"EDT\": \"America/New_York\",\n    \"ET\": \"America/New_York\",\n    \"CST\": \"America/Chicago\",\n    \"CDT\": \"America/Chicago\",\n    \"CT\": \"America/Chicago\",\n    \"MST\": \"America/Denver\",\n    \"MDT\": \"America/Denver\",\n    \"MT\": \"America/Denver\",\n    \"WAT\": \"Africa/Lagos\",\n    \"UTC\": \"UTC\",\n    \"GMT\": \"UTC\",\n}\n\nnigeria_time_val = None\nnigeria_day_val = None\nsay_str = \"\"\n\n# Helper to format hour for speech (e.g., 9 in the evening, 3:59 in the morning)\ndef format_spoken_time(dt: datetime) -> str:\n    hour = dt.hour\n    minute = dt.minute\n    \n    # Determine period of day\n    if 0 <= hour < 12:\n        period = \"in the morning\"\n    elif 12 <= hour < 17:\n        period = \"in the afternoon\"\n    elif 17 <= hour < 21:\n        period = \"in the evening\"\n    else:\n        period = \"at night\"\n        \n    # Convert to 12-hour format\n    h12 = hour % 12\n    if h12 == 0:\n        h12 = 12\n        \n    if minute == 0:\n        time_part = f\"{h12} {period}\"\n    else:\n        # Pad minute if needed or just output directly\n        min_str = f\"{minute:02d}\"\n        time_part = f\"{h12}:{min_str} {period}\"\n        \n    return f\"{time_part} on {dt.strftime('%A')}\"\n\n# Validate and compute conversion if inputs are present\nif not input_time_str or not input_zone_str:\n    say_str = \"Please provide both the local time and the time zone or place name to convert.\"\nelse:\n    # Resolve zone name\n    zone_name = zone_aliases.get(input_zone_str.upper(), input_zone_str)\n    try:\n        local_tz = ZoneInfo(zone_name)\n    except (ZoneInfoNotFoundError, ValueError):\n        local_tz = None\n\n    if not local_tz:\n        say_str = f\"I don't recognize the time zone {input_zone_str}. Please provide a valid place name or time zone.\"\n    else:\n        try:\n            # Parse wall-clock time\n            naive_dt = datetime.strptime(input_time_str, \"%Y-%m-%d হিন্দ%H:%M\" if False else \"%Y-%m-%dT%H:%M\")\n            # Localize to input time zone (handling DST correctly)\n            local_dt = naive_dt.replace(tzinfo=local_tz)\n            \n            # Convert to Nigeria time (Africa/Lagos)\n            nigeria_tz = ZoneInfo(\"Africa/Lagos\")\n            nigeria_dt = local_dt.astimezone(nigeria_tz)\n            \n            nigeria_time_val = nigeria_dt.strftime(\"%Y-%m-%dT%H:%M\")\n            nigeria_day_val = nigeria_dt.strftime(\"%A\")\n            \n            spoken_time = format_spoken_time(nigeria_dt)\n            say_str = f\"That is {spoken_time} in Nigeria.\"\n        except ValueError:\n            say_str = \"I couldn't understand the time format. Please use YYYY-MM-DDTHH:MM.\"\n\n# Build answer object matching plan keys exactly\nanswer = {\n    \"nigeria_time\": nigeria_time_val,\n    \"nigeria_day\": nigeria_day_val\n}\n\n# Output result\noutput = {\n    \"answer\": answer,\n    \"say\": say_str,\n    \"notes\": notes\n}\n\nprint(json.dumps(output))\n",
+  "tests": [
+   {
+    "about": "Converting New York time to Nigeria time",
+    "given": {
+     "request": {
+      "input_time": "2026-12-25T15:30",
+      "input_zone": "America/New_York"
+     },
+     "now": "2026-12-26T10:12:05+01:00",
+     "notes": {},
+     "deadlines": []
+    },
+    "expected": {
+     "nigeria_time": "2026-12-25T21:30",
+     "nigeria_day": "Friday"
+    },
+    "got": {
+     "nigeria_time": "2026-12-25T21:30",
+     "nigeria_day": "Friday"
+    },
+    "said": "That is 9:30 at night on Friday in Nigeria.",
+    "right": true,
+    "broken": null
+   },
+   {
+    "about": "Converting Tokyo time to Nigeria time",
+    "given": {
+     "request": {
+      "input_time": "2026-12-26T08:00",
+      "input_zone": "Asia/Tokyo"
+     },
+     "now": "2026-12-26T11:00:00+01:00",
+     "notes": {},
+     "deadlines": []
+    },
+    "expected": {
+     "nigeria_time": "2026-12-26T00:00",
+     "nigeria_day": "Saturday"
+    },
+    "got": {
+     "nigeria_time": "2026-12-26T00:00",
+     "nigeria_day": "Saturday"
+    },
+    "said": "That is 12 in the morning on Saturday in Nigeria.",
+    "right": true,
+    "broken": null
+   },
+   {
+    "about": "Handling a missing input field yielding null results",
+    "given": {
+     "request": {
+      "input_time": null,
+      "input_zone": "Europe/London"
+     },
+     "now": "2026-12-26T12:00:00+01:00",
+     "notes": {},
+     "deadlines": []
+    },
+    "expected": {
+     "nigeria_time": null,
+     "nigeria_day": null
+    },
+    "got": {
+     "nigeria_time": null,
+     "nigeria_day": null
+    },
+    "said": "Please provide both the local time and the time zone or place name to convert.",
+    "right": true,
+    "broken": null
+   }
+  ],
+  "questions": [
+   {
+    "said": "When is 11:59 PM Pacific time on January 1 in Nigeria?",
+    "request": {
+     "input_time": "2027-01-01T23:59",
+     "input_zone": "America/Los_Angeles"
+    }
+   },
+   {
+    "said": "What is 9 AM in Tokyo on January 4 here?",
+    "request": {
+     "input_time": "2027-01-04T09:00",
+     "input_zone": "Asia/Tokyo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b9a173309b",
+  "name": "Body activity tracker",
+  "does": "Track when you eat, sleep, or stand up, and tell you how many minutes ago it happened.",
+  "picture": "chair",
+  "asked": "Remember when I last ate, slept or stood up, tell me how many minutes ago it was, and scold me kindly if I stood up more than an hour ago",
+  "by": "you",
+  "knitted": "2026-12-26T10:12:03+01:00",
+  "tries": 1,
+  "plan": {
+   "possible": true,
+   "why_not": "",
+   "keeps_records": true,
+   "name": "Body activity tracker",
+   "does": "Track when you eat, sleep, or stand up, and tell you how many minutes ago it happened.",
+   "fields": [
+    {
+     "name": "doing",
+     "kind": "choice",
+     "options": [
+      "record",
+      "ask"
+     ],
+     "about": "record: they are reporting something that happened or should be saved. ask: any question, or wanting to hear what is saved"
+    },
+    {
+     "name": "happened_at",
+     "kind": "time",
+     "options": [],
+     "about": "when the thing they are reporting happened, only if they said when. null means right now"
+    },
+    {
+     "name": "activity",
+     "kind": "choice",
+     "options": [
+      "ate",
+      "slept",
+      "stood_up"
+     ],
+     "about": "The type of body activity being logged."
+    }
+   ],
+   "answer_keys": [
+    {
+     "name": "minutes_ago",
+     "kind": "number",
+     "options": [],
+     "about": "The number of minutes that have passed since the last recorded occurrence of the specified activity."
+    }
+   ],
+   "notes_shape": "{\"ate\": \"2026-12-28T08:00:00+01:00\", \"slept\": null, \"stood_up\": \"2026-12-28T07:30:00+01:00\"}",
+   "uses_deadlines": false,
+   "rules": "Compare the 'happened_at' time or the stored time for the chosen activity with 'now'. Calculate the difference in minutes, rounding to the nearest whole number. If no record exists for the chosen activity, minutes_ago is null. If the activity is stood_up and minutes_ago is greater than 60, include a kind scolding in the say field. When \"doing\" is \"ask\", the notes must come back exactly as they were given, and the answer comes from the notes. When it is \"record\", the answer already includes what was just recorded, dated by \"happened_at\", or by \"now\" if that is null.",
+   "picture": "clock"
+  },
+  "code": "from datetime import datetime\nimport json\nimport sys\nfrom zoneinfo import ZoneInfo\n\n# Load input\ndata = json.load(sys.stdin)\nreq = data.get(\"request\") or {}\nnow_str = data.get(\"now\") or \"2026-12-28T09:00:00+01:00\"\nnotes = data.get(\"notes\") or {}\n\n# Parse 'now' in Africa/Lagos\nlagos_tz = ZoneInfo(\"Africa/Lagos\")\nnow_dt = datetime.fromisoformat(now_str).astimezone(lagos_tz)\n\n# Extract request fields\ndoing = req.get(\"doing\")\nactivity = req.get(\"activity\")\nhappened_at_str = req.get(\"happened_at\")\n\n# Initialize notes structure if empty\nif not notes:\n    notes = {\"ate\": None, \"slept\": None, \"stood_up\": None}\n\nminutes_ago = None\nsay_msg = \"\"\n\n# Helper to format time for speech\ndef format_time_spoken(dt):\n    hour = dt.strftime(\"%I\").lstrip(\"0\")\n    minute = dt.strftime(\"%M\")\n    if minute == \"00\":\n        time_part = hour\n    else:\n        time_part = f\"{hour}:{minute}\"\n    ampm = \"in the morning\" if dt.hour < 12 else (\"in the afternoon\" if dt.hour < 18 else \"in the evening\")\n    day_name = dt.strftime(\"%A\")\n    return f\"{time_part} {ampm} on {day_name}\"\n\nif doing == \"record\":\n    if activity:\n        # Determine occurrence time\n        if happened_at_str:\n            # Wall-clock time, interpret as Africa/Lagos\n            dt_naive = datetime.fromisoformat(happened_at_str)\n            event_dt = dt_naive.replace(tzinfo=lagos_tz)\n        else:\n            event_dt = now_dt\n        \n        notes[activity] = event_dt.isoformat()\n        \n        # Calculate minutes ago for the response\n        diff = now_dt - event_dt\n        minutes_ago = round(diff.total_seconds() / 60)\n        \n        # Format activity name for speech\n        act_name = activity.replace(\"_\", \" \")\n        if minutes_ago < 0:\n            minutes_ago = 0\n            \n        say_msg = f\"Recorded that you {act_name}, {minutes_ago} minutes ago.\"\n        \n        # Check scolding rule for stood_up\n        if activity == \"stood_up\" and minutes_ago > 60:\n            say_msg += f\" You really need to stand up and move around more often!\"\n    else:\n        say_msg = \"Which activity would you like to record?\"\n\nelif doing == \"ask\":\n    if activity:\n        stored_time = notes.get(activity)\n        if stored_time:\n            event_dt = datetime.fromisoformat(stored_time)\n            diff = now_dt - event_dt\n            minutes_ago = round(diff.total_seconds() / 60)\n            if minutes_ago < 0:\n                minutes_ago = 0\n            \n            act_name = activity.replace(\"_\", \" \")\n            say_msg = f\"You {act_name} {minutes_ago} minutes ago.\"\n            \n            if activity == \"stood_up\" and minutes_ago > 60:\n                say_msg += f\" You really need to stand up and move around more often!\"\n        else:\n            act_name = activity.replace(\"_\", \" \")\n            say_msg = f\"I do not have a record of when you {act_name}.\"\n            minutes_ago = None\n    else:\n        say_msg = \"Which activity would you like to ask about?\"\nelse:\n    say_msg = \"Would you like to record an activity or ask about one?\"\n\n# Build output\noutput = {\n    \"answer\": {\n        \"minutes_ago\": minutes_ago\n    },\n    \"say\": say_msg,\n    \"notes\": notes\n}\n\nprint(json.dumps(output))\n",
+  "tests": [
+   {
+    "about": "record ate activity at a specific past time",
+    "given": {
+     "request": {
+      "doing": "record",
+      "happened_at": "2026-12-26T09:41",
+      "activity": "ate"
+     },
+     "now": "2026-12-26T10:11:56+01:00",
+     "notes": {
+      "ate": null,
+      "slept": null,
+      "stood_up": null
+     },
+     "deadlines": []
+    },
+    "expected": {
+     "minutes_ago": 31
+    },
+    "got": {
+     "minutes_ago": 31
+    },
+    "said": "Recorded that you ate, 31 minutes ago.",
+    "right": true,
+    "broken": null
+   },
+   {
+    "about": "ask about slept activity when none is recorded",
+    "given": {
+     "request": {
+      "doing": "ask",
+      "happened_at": null,
+      "activity": "slept"
+     },
+     "now": "2026-12-26T10:11:56+01:00",
+     "notes": {
+      "ate": "2026-12-26T08:11:56+01:00",
+      "slept": null,
+      "stood_up": null
+     },
+     "deadlines": []
+    },
+    "expected": {
+     "minutes_ago": null
+    },
+    "got": {
+     "minutes_ago": null
+    },
+    "said": "I do not have a record of when you slept.",
+    "right": true,
+    "broken": null
+   },
+   {
+    "about": "ask about stood_up activity with a previous record",
+    "given": {
+     "request": {
+      "doing": "ask",
+      "happened_at": null,
+      "activity": "stood_up"
+     },
+     "now": "2026-12-26T10:11:56+01:00",
+     "notes": {
+      "ate": null,
+      "slept": null,
+      "stood_up": "2026-12-26T09:00:00+01:00"
+     },
+     "deadlines": []
+    },
+    "expected": {
+     "minutes_ago": 72
+    },
+    "got": {
+     "minutes_ago": 72
+    },
+    "said": "You stood up 72 minutes ago. You really need to stand up and move around more often!",
+    "right": true,
+    "broken": null
+   }
+  ],
+  "questions": [
+   {
+    "said": "I just stood up",
+    "request": {
+     "doing": "record",
+     "happened_at": null,
+     "activity": "stood_up"
+    }
+   },
+   {
+    "said": "How long since I stood up?",
+    "request": {
+     "doing": "ask",
+     "happened_at": null,
+     "activity": "stood_up"
+    }
+   },
+   {
+    "said": "I ate at 7 this morning",
+    "request": {
+     "doing": "record",
+     "happened_at": "2026-12-26T07:00",
+     "activity": "ate"
+    }
+   }
+  ]
+ }
+]

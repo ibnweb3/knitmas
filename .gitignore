@@ -2,6 +2,7 @@
 extra-deadlines.json
 __pycache__/
 *.mp3
+!public/static/voice-*.mp3
 *.mp4
 *.wav
 voiceover*

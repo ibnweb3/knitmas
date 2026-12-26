@@ -1,4 +1,5 @@
 """What she does all day: answer, knit, unravel, and look back over the diary at night."""
+import os
 import re
 import secrets
 import threading
@@ -14,6 +15,7 @@ ASKS_FOR_KNITTING = re.compile(
     r"^\W*(?:please\s+|(?:can|could|will|would)\s+you\s+(?:please\s+)?)?"
     r"(?:knit\b|(?:make|build)\s+(?:me\s+)?(?:a|an|another)\s+(?:\w+\s+){0,3}(?:tool|patch)\b)", re.I)
 
+TIDY_SAVES = os.environ.get("KNIT_TIDY_SAVES") == "1"
 busy = threading.Lock()   # held while the sweater is being changed
 job = None                # the current or latest piece of long work
 
@@ -148,7 +150,11 @@ def ask(said, fresh=False):
 
 
 def use(patch, said, now):
-    given = {"request": brain.fill(said, patch, now), "now": now,
+    return run(patch, said, brain.fill(said, patch, now), now)
+
+
+def run(patch, said, request, now):
+    given = {"request": request, "now": now,
              "notes": book.pages["notes"].get(patch["id"], {}),
              "deadlines": book.coming_deadlines() if patch["plan"]["uses_deadlines"] else []}
     ran = services.body("/use", {"id": patch["id"], "print": patch["print"], "given": given})
@@ -196,7 +202,15 @@ def knit_or_offer(asked, fresh=False):
 
 
 def knit(this, asked, who):
-    """Plan, test, and only then sew. Nothing touches the sweater until a patch has passed."""
+    """Make a patch, and only then sew it on."""
+    entry = make(this, asked, who)
+    sew(this, entry)
+    services.remember("patterns", entry["id"], f"{entry['name']}. {entry['does']}")
+    return {"patch": entry["id"], "say": "There. Try it on."}
+
+
+def make(this, asked, who):
+    """Plan, write and test. Nothing touches the sweater here."""
     this.reach("plan")
     made = brain.plan(asked)
     if not made["possible"]:
@@ -227,17 +241,17 @@ def knit(this, asked, who):
     else:
         raise Trouble("I dropped a stitch. I tried three times and it never passed my own tests, so I added nothing.")
 
-    entry = {"id": secrets.token_hex(5), "name": made["name"], "does": made["does"], "picture": made["picture"],
-             "asked": asked, "by": who, "knitted": book.stamp(), "tries": attempt,
-             "plan": made, "code": code, "tests": rows}
-    sew(this, entry)
-    services.remember("patterns", entry["id"], f"{entry['name']}. {entry['does']}")
-    return {"patch": entry["id"], "say": "There. Try it on."}
+    return {"id": secrets.token_hex(5), "name": made["name"], "does": made["does"], "picture": made["picture"],
+            "asked": asked, "by": who, "knitted": book.stamp(), "tries": attempt,
+            "plan": made, "code": code, "tests": rows}
 
 
-def sew(this, entry, wrapped=False):
+def sew(this, entry):
     this.reach("save")
-    done = services.body("/stitch", {"id": entry["id"], "code": entry["code"]}, timeout=120)
+    order = {"id": entry["id"], "code": entry["code"]}
+    if TIDY_SAVES:
+        order["keep"] = [book.pages["patches"][patch]["save"] for patch in book.pages["worn"]]
+    done = services.body("/stitch", order, timeout=120)
     this.reach("sew")
     entry |= {"save": done["save"], "print": done["print"], "damaged": False, "sewn": book.stamp()}
     with book.lock:

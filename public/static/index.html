@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knitmas</title>
+<meta name="description" content="An AI grandma who knits you a new tool every night. If you hate it, pull the thread. Go on, pull it.">
+<meta name="theme-color" content="#0B6B3A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/public.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Knitmas</h1>
+    <p class="tagline">I build alone at home. Every night, my AI grandma knits me a new tool. If I hate it, I pull the thread.</p>
+  </div>
+  <div class="switches">
+    <button type="button" id="calm" aria-pressed="false">Calm down</button>
+    <button type="button" id="sound" aria-pressed="false">Sound off</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage" aria-label="Her sweater">
+    <div id="sweater"></div>
+    <button type="button" id="thread" hidden><span>Pull me</span></button>
+  </section>
+
+  <section class="talk">
+    <div class="paper" id="card">
+      <p id="how" class="how" hidden></p>
+      <p id="say" class="say" aria-live="polite">Putting my glasses on…</p>
+      <dl id="facts" hidden></dl>
+      <ol id="stages" hidden></ol>
+      <p id="clock" class="clock" hidden></p>
+      <div id="next" class="row"></div>
+    </div>
+    <div class="paper diary" id="tonight" hidden>
+      <h2>In her diary today</h2>
+      <ul id="sample"></ul>
+      <button type="button" id="skip">Skip to tonight</button>
+      <p class="small">A made-up diary, but a real night: she reads it, spots what was asked twice, then plans, writes and tests a patch while you watch.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <details id="book"><summary>Her pattern book <span id="book-count"></span></summary><ul id="patterns"></ul></details>
+  <p class="note">This is her public copy. It runs on its own computer with none of my notes, no services and no internet. Her voice here was recorded earlier. <a href="/judges">Judging? Start here.</a></p>
+</footer>
+
+<dialog id="patch" aria-labelledby="patch-name">
+  <form method="dialog"><button class="plain close">Close</button></form>
+  <h2 id="patch-name"></h2>
+  <p id="patch-does"></p>
+  <p id="patch-meta" class="small"></p>
+  <div id="patch-why"></div>
+  <h3>How she tested it</h3>
+  <ol id="patch-tests"></ol>
+  <h3>The real code</h3>
+  <pre tabindex="0"><code id="patch-code"></code></pre>
+  <div id="patch-buttons" class="row"></div>
+</dialog>
+
+<dialog id="pull" aria-labelledby="pull-title">
+  <h2 id="pull-title">Pull this thread?</h2>
+  <p id="pull-text"></p>
+  <ul id="pull-list"></ul>
+  <p class="small">Her whole computer goes back to how it was before that patch. That includes the computer serving this page, so it will drop out for a few seconds.</p>
+  <form method="dialog" class="row">
+    <button value="yes" class="danger" id="pull-yes">Pull it</button>
+    <button value="no" class="plain">Leave it</button>
+  </form>
+</dialog>
+</body>
+</html>
