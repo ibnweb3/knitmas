@@ -19,6 +19,7 @@ PATIENCE = 100  # seconds to wait for knitting before handing back
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 ABOUT = """Knitmas is the user's own helper. She keeps a diary of small jobs, and at night she makes a tool for one that was asked for at least twice.
+When the user asks what is left to do on a project, knitmas_look shows the list. When you finish something on it, or find something new, keep it true with knitmas_todo.
 When the user asks you for a small job that a short offline program could do every time (fitting text to a length, converting times, sums, reformatting, working out what is due), do the job yourself as usual, then call knitmas_note once so she can learn it. Don't note coding work, chat, opinions, or anything that needs the internet.
 What you send goes to her AI, on Google's free tier. Describe the job in general words. Never send secrets, private details, file contents or code."""
 
@@ -100,6 +101,9 @@ def look(_, __):
     if job:
         lines.append(f"Latest work: {job['kind']}, {'finished' if job['done'] else 'still going'}. {job['error'] or ''}".strip())
     lines.append(f"Hackathons she has found that are still open: {len(state['hackathons'])}.")
+    for one in state["projects"]:
+        due = f", due {one['due'][:16].replace('T', ' ')} Nigeria time" if one["due"] else ""
+        lines.append(f"Project {one['name']}{due}. Left: {'; '.join(one['left']) or 'nothing'}.")
     lines += [f"- in her diary: {entry['said']}" for entry in state["diary"][:8]]
     return "\n".join(lines)
 
@@ -107,6 +111,18 @@ def look(_, __):
 def note(given, who):
     call("/api/notice", {"said": plain(given.get("job"), 200), "by": who})
     return "Noted. If it comes up again, she may knit a tool for it tonight."
+
+
+def todo(given, _):
+    name = plain(given.get("project"), 80)
+    projects = call("/api/state")["projects"]
+    one = next((one for one in projects if one["name"].casefold() == name.casefold()), None)
+    if not one:
+        raise Trouble(f"She has no project called {name}. She has: {', '.join(one['name'] for one in projects) or 'none yet'}. The user adds projects on her page.")
+    done = given.get("done") is True
+    call("/api/todo", {"id": one["id"], "text": plain(given.get("task"), 160), "done": done})
+    now = next(new for new in call("/api/state")["projects"] if new["id"] == one["id"])
+    return f"{'Marked done' if done else 'Added'}. Left on {one['name']}: {'; '.join(now['left']) or 'nothing'}."
 
 
 def ask(given, _):
@@ -139,7 +155,7 @@ def tool(name, about, work, needs=None, **hints):
     return name, {"work": work, "shown": {
         "name": name, "description": about, "annotations": hints,
         "inputSchema": {"type": "object", "properties": needs, "additionalProperties": False,
-                        "required": [key for key in needs if key != "user_said_yes"]}}}
+                        "required": [key for key in needs if key not in ("user_said_yes", "done")]}}}
 
 
 def words(about):
@@ -156,7 +172,11 @@ TOOLS = dict([
          "Good for the user's deadlines and the hackathons she found.", ask, {"request": words("What to ask, in one or two sentences")}),
     tool("knitmas_knit", "Have Knitmas make a new small tool right now. Only when the user asks for one. Takes up to two minutes. "
          "Her tools have no internet.", knit, {"job": words("What the tool should do")}),
-    tool("knitmas_look", "See Knitmas's tools, what she did last night and what is in her diary.", look, readOnlyHint=True),
+    tool("knitmas_todo", "Add something left to do on one of the user's projects, or mark it done. "
+         "Mark it done only when it is really finished and checked, using the same words as in the list.", todo,
+         {"project": words("The project's name, as knitmas_look shows it"), "task": words("What has to be done, in a few words"),
+          "done": {"type": "boolean", "description": "True if it is finished. Leave out to add it"}}),
+    tool("knitmas_look", "See what is left to do on each of the user's projects, Knitmas's tools, what she did last night and what is in her diary.", look, readOnlyHint=True),
     tool("knitmas_pull_thread", "Undo a tool by putting Knitmas's whole computer back to before it was made. Every tool made after it comes off too. "
          "Call it first without user_said_yes to see what would come off.", pull,
          {"tool_id": words("The id shown by knitmas_look"),

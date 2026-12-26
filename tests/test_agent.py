@@ -75,6 +75,21 @@ class Reaching(unittest.TestCase):
         self.assertIn("not logged in", text)
 
 
+class Todo(unittest.TestCase):
+    def test_keeps_the_list_true(self):
+        before = {"projects": [{"id": "p1", "name": "Knitmas", "left": ["Record the video"]}]}
+        after = {"projects": [{"id": "p1", "name": "Knitmas", "left": []}]}
+        with mock.patch.object(bridge, "call", side_effect=[before, {"ok": True}, after]) as call:
+            said = bridge.todo({"project": "knitmas", "task": "Record the video", "done": True}, "x")
+        self.assertEqual(call.call_args_list[1].args, ("/api/todo", {"id": "p1", "text": "Record the video", "done": True}))
+        self.assertIn("nothing", said)
+
+    def test_unknown_project_changes_nothing(self):
+        with mock.patch.object(bridge, "call", return_value={"projects": []}) as call, self.assertRaises(bridge.Trouble):
+            bridge.todo({"project": "Other", "task": "x"}, "x")
+        self.assertEqual(call.call_count, 1)
+
+
 class Talking(unittest.TestCase):
     def test_a_whole_conversation(self):
         said = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "clientInfo": {"name": "test"}}},
@@ -87,7 +102,7 @@ class Talking(unittest.TestCase):
         heard = [json.loads(line) for line in done.stdout.decode().splitlines()]
         self.assertEqual([one["id"] for one in heard], [1, 2, 3, 4])
         self.assertEqual(heard[0]["result"]["protocolVersion"], "2025-06-18")
-        self.assertEqual(len(heard[1]["result"]["tools"]), 5)
+        self.assertEqual(len(heard[1]["result"]["tools"]), 6)
         self.assertTrue(all("error" in one for one in heard[2:]))
 
 
