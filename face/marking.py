@@ -5,8 +5,9 @@ from datetime import datetime, timedelta
 
 
 def as_time(value):
-    """A full date and time, or None. "2026-12-28 09:00" and "2026-12-28T09:00:12+01:00" both count."""
-    if not isinstance(value, str) or len(value) < 16:
+    """A full date and time, or None. "2026-12-28 09:00" and "2026-12-28T09:00:12+01:00" both count.
+    A bare day counts as its midnight."""
+    if not isinstance(value, str) or len(value.strip()) != 10 and len(value) < 16:
         return None
     try:
         return datetime.fromisoformat(value.strip())
