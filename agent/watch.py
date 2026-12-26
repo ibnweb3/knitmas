@@ -369,7 +369,13 @@ def main(given):
         case ["try", days] if days.isdigit():
             run(sending=False, days=int(days))
         case ["run"]:
-            run()
+            now = datetime.now().astimezone().isoformat(timespec="seconds")
+            try:
+                run()
+                keep("last.json", {"at": now, "ok": True})
+            except Exception as error:  # nobody is watching the hourly run, so leave word
+                keep("last.json", {"at": now, "ok": False, "why": str(error)[:300] if isinstance(error, bridge.Trouble) else repr(error)[:300]})
+                raise
         case ["folders"]:
             print("\n".join(kept("folders.json", [])) or "None yet.")
         case ["add" | "drop" as what, name]:
