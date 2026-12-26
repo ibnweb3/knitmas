@@ -105,6 +105,14 @@ You need the [Fly CLI](https://fly.io/docs/flyctl/install/), two Sprites, and co
 
 The first Sprite's address asks for your Fly login. Keep it that way: there is no other lock on the page.
 
+### Telegram (optional)
+1. Make a bot with @BotFather. Add a custom API connector: address `https://api.telegram.org`, authentication "URL path", template `/bot{token}`, only the first Sprite allowed. Paste the bot's token there and nowhere else.
+2. Put the connector's id in `.env` as `KNIT_TELEGRAM` and deploy again.
+3. Press Start on your bot. On the first Sprite, post `{}` to `/api/phone` to see who pressed it, then post `{"chat": <your number>}`. All posts need the `X-Knitmas: 1` header.
+4. Give her a morning: the same command as her bedtime, with `/api/morning` and the time you wake up.
+
+This sends messages only. To let her hear your replies, port 8081 must be reachable from the internet.
+
 ### Connect your agent
 [agent/knitmas_mcp.py](agent/knitmas_mcp.py) runs on your own computer and uses your Fly login, so her page stays private and there is no key to copy.
 
