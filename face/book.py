@@ -69,8 +69,8 @@ def unanswered(days=7):
 def coming_deadlines():
     """Everything not yet due, plus the last day in case something was just missed."""
     since = now() - timedelta(days=1)
-    dated = sorted((datetime.fromisoformat(d["due"]), d) for d in pages["deadlines"])
-    return [d for due, d in dated if due > since][:60]
+    dated = sorted(pages["deadlines"], key=lambda d: datetime.fromisoformat(d["due"]))
+    return [d for d in dated if datetime.fromisoformat(d["due"]) > since][:60]
 
 
 def set_deadlines(rows):

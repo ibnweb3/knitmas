@@ -82,7 +82,7 @@ You need the [Fly CLI](https://fly.io/docs/flyctl/install/), two Sprites, and co
 
 The first Sprite's address asks for your Fly login. Keep it that way: there is no other lock on the page.
 
-Tests: `python tests/test_marking.py` runs anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
+Tests: `python tests/test_marking.py` and `tests/test_book.py` run anywhere. `tests/live.py` and `tests/nasty.py` run on the first Sprite, against a real body.
 
 ## Made with
 Python's standard library, one HTML page, plain CSS and JavaScript. No packages to install. The code was written with Claude Code. The design is in [DESIGN.md](DESIGN.md).

@@ -4,6 +4,7 @@
 """
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -22,12 +23,12 @@ with sqlite3.connect(f"file:{(TRACKER / 'hackathons.db').as_posix()}?mode=ro", u
     finished = {row[0] for row in tracker.execute("SELECT id FROM hackathons WHERE status IN ('skipped', 'submitted')")}
 
 # The tracker keeps days, not times, so assume the end of that day here. Exact times go in the extra file.
-found = {}
+found, undated = {}, 0
 for hackathon, name, day in rows:
     try:
         due = datetime.fromisoformat(day[:10]).replace(hour=23, minute=59, tzinfo=WAT)
     except ValueError:
-        print(f"skipped {name}: no usable date ({day})")
+        undated += 1
         continue
     if hackathon not in finished and due > datetime.now(WAT):
         found[name] = due.isoformat()
@@ -36,7 +37,8 @@ if extra.exists():
     found |= {row["name"]: row["due"] for row in json.loads(extra.read_text(encoding="utf-8"))}
 
 body = json.dumps({"deadlines": [{"name": name, "due": due} for name, due in found.items()]})
-done = subprocess.run([os.environ.get("FLY", "fly"), "sprites", "exec", "-s", FACE, "--", "curl", "-fsS", "-H", "X-Knitmas: 1",
+fly = os.environ.get("FLY") or shutil.which("fly") or str(Path.home() / ".fly/bin/fly")
+done = subprocess.run([fly, "sprites", "exec", "-s", FACE, "--", "curl", "-fsS", "-H", "X-Knitmas: 1",
                        "-d", "@-", f"http://127.0.0.1:{PORT}/api/deadlines"], input=body.encode(), capture_output=True)
-print((done.stdout or done.stderr).decode().strip())
+print((done.stdout or done.stderr).decode().strip(), f"sent. {undated} left out because the tracker has no date for them.")
 sys.exit(done.returncode)
