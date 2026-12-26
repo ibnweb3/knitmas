@@ -18,6 +18,10 @@ EMPTY = {
     "deadlines": [],
     "night": None,
     "pulls": [],
+    "hackathons": {},  # Devpost number -> what she saw there
+    "hunted": None,    # when she last looked
+    "checked": [],     # event pages read and ideas judged
+    "phone": None,     # the one Telegram chat she answers
 }
 lock = threading.RLock()
 
