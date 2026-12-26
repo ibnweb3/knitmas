@@ -100,6 +100,11 @@ Tool: {patch["name"]}. {patch["does"]}
 The person said: {show(said)}""", slots(patch["plan"]["fields"]), temperature=0)
 
 
+def understood(request):
+    """Did the form catch anything at all? If not, the patch was planned with the wrong fields."""
+    return not request or any(value not in (None, [], "") for name, value in request.items() if name != "doing")
+
+
 def read_aloud(said, name, text):
     return think(f"""{WHO}
 
@@ -151,15 +156,15 @@ Plan ONE patch for this request:
 
 "possible": false if it needs the internet, live data, sending messages, or acting on its own later. Reading "deadlines", using "now" and remembering through "notes" are all fine.
 "why_not": if not possible, one short plain sentence to the person. Otherwise "".
-"keeps_records": true if the person tells it things over time and asks about them later (a log, a counter, a list, a tracker).
+"keeps_records": true if the person tells it things over time and asks about them later (a log, a counter, a list, a tracker). false if each request already holds everything needed, such as numbers to average or a price to work out.
 "name": two or three plain words, sentence case.
 "does": one sentence starting with a verb, saying exactly which requests it handles.
-"fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. If they might mention how many ("I drank 2 cups"), there must be a number field for it, and the rules say what a missing number means (usually 1). Empty if nothing is needed. Kinds:
+"fields": what the person must say each time. As few as possible, and general: a tool that converts any amount, not one amount. If they might mention how many ("I drank 2 cups"), there must be a number field for it, and the rules say what a missing number means (usually 1). If it handles more than one kind of thing (eating, sleeping, standing up), there must be a choice field for which one: the program sees only these fields, never the sentence. Empty if nothing is needed. Kinds:
   choice: one of a few fixed words, listed in "options" (leave "options" empty for every other kind). Never add a choice for recording or asking: when "keeps_records" is true, two fields are added for you: "doing" (record or ask) and "happened_at" (when it happened).
   time: {WALL}. If the time can be somewhere else, add a zone field.
   zone: a time zone as a place name.
   number, yes_no, text, list (of short texts, never numbers).
-  items: a list of things that each have a name and a time or a number, such as deadlines or shares. Every item is {ITEM}; say in "about" what its time and number mean, and which of them is always null. Use one items key, never two lists side by side. A list of deadlines is always items, with "time" as when each is due.
+  items: a list of numbers (to add up or average), or a list of things that each have a name and a time or a number, such as deadlines or shares. Every item is {ITEM}; say in "about" what its time and number mean, and which of them is always null. Use one items key, never two lists side by side. A list of deadlines is always items, with "time" as when each is due; who gets how much is always items, with "number" as the amount.
 "answer_keys": one to four facts the answer always contains. These are data, never sentences or phrases. Times are kind time. A length of time is a number, with the unit in its name: minutes_ago, days_left. Never two keys for the same fact.
 "notes_shape": exactly what it remembers between runs and how it is stored, with an example, or "nothing".
 "uses_deadlines": whether it needs the person's list of hackathon deadlines.
@@ -210,7 +215,7 @@ Write exactly three examples that check a program built from this plan. You are 
 - "deadlines": some invented ones if the plan uses them, otherwise [].
 - "working": work the answer out step by step, showing the sums. Check it once more.
 - "answer": only what the working ended with, following the rules. null where something is unknown.
-Make the three answers different from each other. One example should be a tricky but fair case. If there is a "doing" field, one example records and two ask, with notes already filled in. Use easy inputs whose answers you can be certain of.""",
+The program sees only "request", "now", "notes" and "deadlines", so every part of the answer must follow from those. Make the three answers different from each other. One example should be a tricky but fair case. If there is a "doing" field, one example records and two ask, with notes already filled in. Use easy inputs whose answers you can be certain of.""",
                  many(form(**parts)), temperature=temperature)
     ready = []
     for row in rows[:3]:

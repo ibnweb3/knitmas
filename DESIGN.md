@@ -110,7 +110,7 @@ out:  {"answer": {...}, "say": "...", "notes": {...}}
 6. A fail: try again with a second model and the errors. Then once more with fresh examples. Then stop and say so.
 7. A pass: the body **saves itself**, then the patch is stitched on.
 
-**Passing means:** every example runs and gives the right shape, at least two of three answers match, and she doesn't say the same sentence for different answers.
+**Passing means:** every example runs and gives the right shape, all three answers match, and she doesn't say the same sentence for different answers.
 
 **Known weakness:** the AI also writes the examples, so they can be wrong too. That's why you see one before you keep a present.
 

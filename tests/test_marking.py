@@ -39,9 +39,8 @@ class Mark(unittest.TestCase):
     def test_all_right(self):
         self.assertTrue(mark(self.tests, [run(1), run(2), run(3)], ["n"])[0])
 
-    def test_one_wrong_answer_is_allowed_two_are_not(self):
-        self.assertTrue(mark(self.tests, [run(1), run(2), run(9)], ["n"])[0])
-        self.assertFalse(mark(self.tests, [run(1), run(8), run(9)], ["n"])[0])
+    def test_one_wrong_answer_is_enough_to_fail(self):
+        self.assertFalse(mark(self.tests, [run(1), run(2), run(9)], ["n"])[0])
 
     def test_one_crash_fails(self):
         passed, _, faults = mark(self.tests, [run(1), run(2), {"ok": False, "why": "boom"}], ["n"])

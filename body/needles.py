@@ -178,7 +178,21 @@ def stitch(body):
     place.mkdir()
     (place / "patch.py").write_text(code, encoding="utf-8")
     os.sync()
+    if isinstance(body.get("keep"), list):
+        drop_saves({name, *body["keep"]})
     return {"save": name, "print": fingerprint(place / "patch.py")}
+
+
+def drop_saves(keep):
+    """Remove saves no thread leads to any more. Only the public copy asks for this."""
+    listed = subprocess.run([SAVER, "checkpoint", "list"], capture_output=True, text=True, timeout=30)
+    try:
+        names = [entry["local_id"] for entry in json.loads(listed.stdout)["checkpoints"]]
+    except (ValueError, KeyError, TypeError):
+        return
+    for name in names:
+        if name not in keep:
+            subprocess.run([SAVER, "checkpoint", "delete", name], capture_output=True, timeout=30)
 
 
 def use(body):

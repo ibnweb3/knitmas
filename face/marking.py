@@ -124,7 +124,6 @@ def mark(examples, runs, keys):
                           f'  expected {json.dumps(example["answer"], ensure_ascii=False)}, but {what}')
 
     solid = len(rows) == len(examples) and not any(row["broken"] for row in rows)
-    enough = sum(row["right"] for row in rows) >= 2
     parrot = False
     if solid:
         for one in rows:
@@ -133,4 +132,4 @@ def mark(examples, runs, keys):
                     parrot = True
     if parrot:
         faults.append('"say" was the same sentence for different answers. It must state the actual result.')
-    return solid and enough and not parrot, rows, "\n".join(faults)
+    return solid and all(row["right"] for row in rows) and not parrot, rows, "\n".join(faults)
