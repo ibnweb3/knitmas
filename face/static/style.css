@@ -37,9 +37,9 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: none; box-shadow: var(--ring); }
 @media (hover: hover) { button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; } }
 
-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 3rem); align-items: center; padding: 0 clamp(1rem, 4vw, 3rem) 1.5rem; max-width: 1320px; margin: auto; }
-.stage { position: relative; }
-#sweater svg { display: block; width: 100%; max-height: 74vh; overflow: visible; }
+main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 3rem); align-items: start; padding: 0 clamp(1rem, 4vw, 3rem) 1.5rem; max-width: 1320px; margin: auto; }
+.stage { position: sticky; top: 1rem; }
+#sweater svg { display: block; width: 100%; max-height: calc(100vh - 12.5rem); min-height: 20rem; overflow: visible; }
 
 #thread {
   position: absolute; left: 0; top: 0; border-radius: 99px; background: var(--mustard); color: var(--ink); border: 3px solid var(--ink);
@@ -110,7 +110,8 @@ pre { background: var(--ink); color: var(--paper); padding: 1rem; border-radius:
   h1 { font-size: 3rem; }
   .tagline { font-size: 1.0625rem; }
   main { grid-template-columns: minmax(0, 1fr); }
-  #sweater svg { max-height: 58vh; }
+  .stage { position: relative; }
+  #sweater svg { max-height: 58vh; min-height: 0; }
   #ask { position: fixed; inset: auto 0 0; margin: 0; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--ink); z-index: 2; }
   #ask label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #ask .small { font-size: .875rem; margin-top: .35rem; }
