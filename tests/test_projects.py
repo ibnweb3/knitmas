@@ -39,6 +39,14 @@ class Projects(unittest.TestCase):
             result = projects.draft_job(self.id, FORM)[1](Watcher())
         return result, projects.view()[0]["answers"]
 
+    def test_facts_from_an_agent_gather_in_one_project(self):
+        first = projects.add_fact("Other app", "Undo took 6.8 seconds")
+        self.assertEqual(projects.add_fact("other app", "The page needs no login"), first | {"facts": 2})
+        self.assertEqual(projects.add_fact("Other app", "undo took 6.8 seconds")["facts"], 2)  # said twice, kept once
+        self.assertEqual(projects.find(first["project"])["notes"], "- Undo took 6.8 seconds\n- The page needs no login")
+        for given in (("", "x"), ("Knitmas", ""), ("Knitmas", "x" * 301)):
+            self.assertRaises(Trouble, projects.add_fact, *given)
+
     def test_counts_like_a_form(self):
         self.assertEqual(projects.size("a\nb"), 4)
         self.assertEqual(projects.size("a\r\nb"), 4)

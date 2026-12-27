@@ -30,7 +30,25 @@ page.finished = job => {
   return true;
 };
 
+// What she learned without being told: how you like your writing, and jobs your agent did for you.
+function drawNoticed() {
+  const jobs = state.diary.filter(entry => entry.how === "agent");
+  $("noticed-box").hidden = !state.habits.length && !jobs.length;
+  $("noticed-count").textContent = `(${state.habits.length + jobs.length})`;
+  const row = (title, lines, side) => {
+    const made = element("li"), text = element("div");
+    text.append(element("strong", title), ...lines.map(line => element("p", line)));
+    made.append(text, element("span", side, "small"));
+    return made;
+  };
+  $("noticed").replaceChildren(
+    ...[...state.habits].sort((a, b) => b.asked.length - a.asked.length).map(one =>
+      row(one.job, one.rules.map(rule => `“${rule.words}” → ${rule.rule}`), one.asked.length === 1 ? "You asked once" : `You asked ${one.asked.length} times`)),
+    ...jobs.map(entry => row(entry.said, [], `Your agent did it, ${when(entry.at)}`)));
+}
+
 page.drawn = function drawDiary() {
+  drawNoticed();
   drawDesk();
   drawProjects();
   $("diary").hidden = !state.diary.length;

@@ -85,6 +85,7 @@ ACTIONS = {
     "/api/deadlines": deadlines,
     "/api/vet": lambda body: {"job": grandma.check(body.get("idea"), body.get("link"), body.get("rules")).view()},
     "/api/project": projects.save,
+    "/api/fact": lambda body: projects.add_fact(body.get("project"), body.get("fact")),
     "/api/forget": lambda body: projects.forget(body.get("id")),
     "/api/todo": lambda body: projects.tick(body.get("id"), body.get("text"), body.get("done") is True),
     "/api/answers": lambda body: {"job": grandma.draft(body.get("id"), body.get("form")).view()},

@@ -94,6 +94,18 @@ def save(given):
     return {"project": made}
 
 
+def add_fact(name, fact):
+    """One true thing a coding agent finished or checked, kept as a line in the project's notes. Starts the project if it is new."""
+    name, fact = line(name, 80), line(fact, 300)
+    if not name or not fact:
+        raise Trouble("Tell me the project and one fact.")
+    with book.lock:
+        one = next((one for one in book.pages["projects"] if one["name"].casefold() == name.casefold()), None) or find(save({"name": name})["project"])
+        if fact.casefold() not in one["notes"].casefold():
+            save({"id": one["id"], "notes": f"{one['notes']}\n- {fact}"})
+    return {"project": one["id"], "facts": len(one["notes"].splitlines())}
+
+
 def forget(project):
     with book.lock:
         book.pages["projects"].remove(find(project))

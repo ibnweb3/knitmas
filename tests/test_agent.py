@@ -101,6 +101,24 @@ class Todo(unittest.TestCase):
         self.assertEqual(call.call_count, 1)
 
 
+class Forms(unittest.TestCase):
+    def test_a_fact_is_passed_on_but_never_a_secret(self):
+        with mock.patch.object(bridge, "call", return_value={"project": "p", "facts": 3}) as call:
+            self.assertIn("3 line(s)", use("knitmas_fact", project="Knitmas", fact="Undo took 6.8 seconds")[0])
+            self.assertTrue(use("knitmas_fact", project="Knitmas", fact="password: hunter2")[1])
+        call.assert_called_once_with("/api/fact", {"project": "Knitmas", "fact": "Undo took 6.8 seconds"})
+
+    def test_a_form_comes_back_with_its_gaps(self):
+        row = {"question": "Name?", "size": 0, "limit": 60, "unit": "characters", "over": 0, "text": "", "missing": ["your name"], "doubt": []}
+        state = {"projects": [{"id": "p", "name": "Knitmas", "answers": [row]}]}
+        job = {"id": "1", "kind": "answers", "done": True, "error": None, "result": {"project": "p", "say": "0 of 1 answers look ready."}}
+        with mock.patch.object(bridge, "call", side_effect=[state, {"job": job}, state]) as call:
+            text, failed = use("knitmas_form", project="knitmas", questions="Name?\nWhy?")
+        self.assertFalse(failed)
+        self.assertIn("Only the user knows: your name", text)
+        self.assertEqual(call.call_args_list[1].args, ("/api/answers", {"id": "p", "form": "Name?\nWhy?"}))
+
+
 class Talking(unittest.TestCase):
     def test_a_whole_conversation(self):
         said = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "clientInfo": {"name": "test"}}},
@@ -113,7 +131,7 @@ class Talking(unittest.TestCase):
         heard = [json.loads(line) for line in done.stdout.decode().splitlines()]
         self.assertEqual([one["id"] for one in heard], [1, 2, 3, 4])
         self.assertEqual(heard[0]["result"]["protocolVersion"], "2025-06-18")
-        self.assertEqual(len(heard[1]["result"]["tools"]), 7)
+        self.assertEqual(len(heard[1]["result"]["tools"]), 9)
         self.assertTrue(all("error" in one for one in heard[2:]))
 
 

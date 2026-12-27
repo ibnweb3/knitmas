@@ -49,6 +49,11 @@
       </div>
       <p class="small">Start with “knit me” to get a new patch now. Don’t tell her secrets: Google may use what she reads.</p>
     </form>
+    <details class="paper" id="noticed-box" hidden>
+      <summary>What I noticed while you built <span id="noticed-count"></span></summary>
+      <p class="small">From your chats with your coding agent. You didn't have to tell me.</p>
+      <ul id="noticed"></ul>
+    </details>
     <details class="paper" id="projects-box">
       <summary>My projects <span id="projects-count"></span></summary>
       <ul id="projects"></ul>
@@ -131,7 +136,7 @@
   <ol id="answers"></ol>
   <h3>Write the answers</h3>
   <form id="draft-form" class="stack">
-    <label for="notes">Your notes: what you built, who it's for, what works, your links</label>
+    <label for="notes">What she knows about it. Your coding agent adds facts here while you build, and you can too</label>
     <textarea id="notes" rows="7" maxlength="30000"></textarea>
     <p id="notes-hint" class="small" aria-live="polite">At least 80 characters so she has real facts to work from.</p>
     <label for="form-text">Paste the form's questions, with their limits</label>

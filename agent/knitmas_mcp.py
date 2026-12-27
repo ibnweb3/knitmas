@@ -21,6 +21,7 @@ VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 ABOUT = """Knitmas is the user's own helper. She keeps a diary of small jobs, and at night she makes a tool for one that was asked for at least twice.
 When the user asks what is left to do on a project, knitmas_look shows the list. When you finish something on it, or find something new, keep it true with knitmas_todo.
+While you build a project the user is entering in a hackathon, call knitmas_fact each time something is finished and checked: what now works, a number you measured, a link that opens. Then nobody has to write notes for the form later. When the user needs the form filled, call knitmas_form with its questions.
 When the user asks you for a small job that a short offline program could do every time (fitting text to a length, converting times, sums, reformatting, working out what is due), do the job yourself as usual, then call knitmas_note once so she can learn it. Don't note coding work, chat, opinions, or anything that needs the internet.
 What you send goes to her AI, on Google's free tier. Describe the job in general words. Never send secrets, private details, file contents or code."""
 
@@ -126,6 +127,30 @@ def todo(given, _):
     return f"{'Marked done' if done else 'Added'}. Left on {one['name']}: {'; '.join(now['left']) or 'nothing'}."
 
 
+def fact(given, _):
+    kept = call("/api/fact", {"project": plain(given.get("project"), 80), "fact": plain(given.get("fact"), 300)})
+    return f"Kept. She has {kept['facts']} line(s) to write this project's form answers from."
+
+
+def form(given, _):
+    questions = str(given.get("questions") or "").strip()
+    if SECRET.search(questions):
+        raise Trouble("Those questions look like they hold a key or a password, so I didn't send them. Leave it out.")
+    name = plain(given.get("project"), 80)
+    one = next((one for one in call("/api/state")["projects"] if one["name"].casefold() == name.casefold()), None)
+    if not one:
+        raise Trouble(f"She knows nothing about {name} yet. Give her its facts first with knitmas_fact.")
+    said = wait(call("/api/answers", {"id": one["id"], "form": questions})["job"])
+    if said.startswith("She "):
+        return said  # still busy, or on to something else
+    lines = [json.loads(said)["say"]]
+    for row in next(new for new in call("/api/state")["projects"] if new["id"] == one["id"])["answers"]:
+        size = f"{row['size']} of {row['limit']} {row['unit']}" if row["limit"] else f"{row['size']} {row['unit']}"
+        lines.append(f"\n{row['question']} ({size}{', TOO LONG' if row['over'] else ''})\n{row['text'] or '(empty)'}")
+        lines += [f"  Only the user knows: {ask}" for ask in row["missing"]] + [f"  Not in the notes, so check it: {odd}" for odd in row["doubt"]]
+    return "\n".join(lines) + "\n\nShow these to the user to read. She never sends a form."
+
+
 def ask(given, _):
     reply = call("/api/ask", {"said": plain(given.get("request"), 600)})
     if reply.get("job"):
@@ -206,6 +231,13 @@ TOOLS = dict([
          "Mark it done only when it is really finished and checked, using the same words as in the list.", todo,
          {"project": words("The project's name, as knitmas_look shows it"), "task": words("What has to be done, in a few words"),
           "done": {"type": "boolean", "description": "True if it is finished. Leave out to add it"}}),
+    tool("knitmas_fact", "While building a project the user is entering in a hackathon, give Knitmas one true fact a judge would want: something that now works, a number you measured, "
+         "who it is for, a link that opens. Call it when the thing is finished and checked, never for plans. She writes the form answers from these. "
+         "Not for private, school or client work. Never include secrets or code.", fact,
+         {"project": words("The project's name"), "fact": words("One plain sentence, e.g. 'Undoing a tool took 6.8 seconds on the live page'")}),
+    tool("knitmas_form", "Have Knitmas write the answers to a hackathon form from the facts she has. She counts every limit and marks what she can't know. "
+         "Takes up to two minutes. Nothing is sent to the form.", form,
+         {"project": words("The project's name"), "questions": words("The form's questions, one per line, with their limits, word for word")}),
     tool("knitmas_look", "See what is left to do on each of the user's projects, Knitmas's tools, what she did last night and what is in her diary.", look, readOnlyHint=True),
     tool("knitmas_pull_thread", "Undo a tool by putting Knitmas's whole computer back to before it was made. Every tool made after it comes off too. "
          "Call it first without user_said_yes to see what would come off.", pull,
