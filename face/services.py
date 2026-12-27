@@ -62,7 +62,7 @@ def explain(name, status, detail):
         except (ValueError, KeyError, TypeError):
             pass
     if status == 429 and re.search(r"per.?day", detail, re.I):
-        return "I've run out of wool for today. Patches you already have still work with their buttons."
+        return "I've run out of wool for today. Come back tomorrow."
     if status == 429:
         return "I'm knitting too fast for my free wool. Give me a minute."
     if status == 403:

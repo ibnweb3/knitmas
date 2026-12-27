@@ -50,6 +50,10 @@ function nice(value) {
   if (value === true) return "Yes";
   if (value === false) return "No";
   if (typeof value === "number") return value.toLocaleString("en", { maximumFractionDigits: 2 });
+  if (value && typeof value === "object") {
+    const parts = Object.entries(value).filter(([, part]) => part !== null && part !== undefined).map(([k, part]) => `${words(k)}: ${nice(part)}`);
+    return parts.length ? parts.join(", ") : JSON.stringify(value);
+  }
   const time = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(value);
   if (!time) return String(value);
   const [, y, m, d, h, min] = time.map(Number);
@@ -57,7 +61,7 @@ function nice(value) {
   return new Date(y, m - 1, d, h, min).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", ...clock });
 }
 
-const words = key => { const text = key.replaceAll("_", " "); return text[0].toUpperCase() + text.slice(1); };
+const words = key => { const text = String(key ?? "").replaceAll("_", " "); return text ? text[0].toUpperCase() + text.slice(1) : ""; };
 
 export function facts(answer) {
   $("facts").replaceChildren();
@@ -129,7 +133,10 @@ function drawBook() {
 }
 
 export function when(stamp) {
-  return new Date(stamp).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (!stamp) return "";
+  const date = new Date(stamp);
+  if (Number.isNaN(date.getTime())) return String(stamp);
+  return date.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 // ---------- The thread ----------
@@ -139,23 +146,30 @@ const REST = { x: 566, y: 612 };  // in the sweater's own measurements
 function placeThread(point) {
   const svg = sweater.querySelector("svg");
   if (!svg || $("thread").hidden) return;
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return;
   // Slack wool hangs in a loop, and the loop straightens as it is pulled.
   const slack = Math.max(0, 1 - Math.hypot(point.x - REST.x, point.y - REST.y) / 110) * 62;
   const middle = (416 + point.x) / 2, low = Math.max(612, point.y) + slack;
   const d = `M416 612C${416 + slack / 3} ${low} ${middle - slack} ${low + slack / 3} ${middle} ${(612 + point.y) / 2 + slack * .55}S${point.x - slack / 2} ${point.y + slack} ${point.x} ${point.y}`;
   svg.querySelector("#yarn").setAttribute("d", d);
   svg.querySelector("#yarn-top").setAttribute("d", d);
-  const at = new DOMPoint(point.x, point.y).matrixTransform(svg.getScreenCTM());
+  const at = new DOMPoint(point.x, point.y).matrixTransform(ctm);
   const box = sweater.parentElement.getBoundingClientRect();
   $("thread").style.translate = `${at.x - box.x}px ${at.y - box.y}px`;
 }
 export function restThread() {
   const svg = sweater.querySelector("svg");
   if (!svg) return;
-  // On a narrow screen, hang the handle a little further in so it stays on the page.
-  const edge = sweater.parentElement.getBoundingClientRect().right - 58;
-  const most = new DOMPoint(edge, 0).matrixTransform(svg.getScreenCTM().inverse()).x;
-  placeThread({ x: Math.min(REST.x, most), y: REST.y + (most < REST.x ? 24 : 0) });
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return;
+  // On a narrow screen, hang the handle cleanly below the green hem (y=624) with an 8px gap.
+  const half = Math.max(58, ($("thread").offsetWidth || 104) / 2 + 8);
+  const edge = sweater.parentElement.getBoundingClientRect().right - half;
+  const most = new DOMPoint(edge, 0).matrixTransform(ctm.inverse()).x;
+  const narrow = most < REST.x;
+  const y = narrow ? Math.max(REST.y, 624 + 34 / Math.max(0.2, ctm.d)) : REST.y;
+  placeThread({ x: Math.min(REST.x, most), y });
 }
 
 let drag = null, dragged = false;
@@ -170,7 +184,9 @@ $("thread").addEventListener("pointermove", event => {
   if (pulled < 6 && !dragged) return;
   dragged = true;
   const svg = sweater.querySelector("svg");
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const ctm = svg?.getScreenCTM();
+  if (!ctm) return;
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
   placeThread(point);
   if (pulled > 130) { letGo(); confirmPull(state.worn.at(-1)); }
 });
@@ -185,8 +201,7 @@ $("thread").addEventListener("click", () => {
 export function confirmPull(id) {
   if (busy || !id || $("pull").open) return;
   const off = state.worn.slice(state.worn.indexOf(id)).reverse();
-  $("pull-text").textContent = off.length === 1 ? "This comes off:" : `These ${off.length} come off, because they were knitted after it:`;
-  if (off.length > 1) $("pull-text").textContent = `Everything knitted after ${wornName(id)} comes off too:`;
+  $("pull-text").textContent = off.length === 1 ? "This comes off:" : `These ${off.length} come off, because everything knitted after ${wornName(id)} goes too:`;
   $("pull-list").replaceChildren(...off.map(patch => element("li", wornName(patch))));
   $("patch").close();
   $("pull").returnValue = "no";
@@ -215,6 +230,7 @@ export async function watch(job, opening = OPENING[job.kind]) {
   const boot = state.boot, expected = state.worn;
   tell(opening, { loud: job.kind !== "unravel" });
   document.body.classList.add("working");
+  if (job.kind === "unravel") $("thread").hidden = true;
   const began = performance.now() - job.seconds * 1000;
   let running = true;
   const calm = document.documentElement.classList.contains("calm");
@@ -241,7 +257,7 @@ export async function watch(job, opening = OPENING[job.kind]) {
   running = false;
   document.body.classList.remove("working");
   const names = Object.fromEntries(expected.map(id => [id, wornNameThen[id]]));
-  await refresh().catch(() => {});
+  await refresh().catch(redraw);
   if (job.error) return tell(job.error, { buttons: page.after?.() ?? [] });
   if (page.finished?.(job)) return;
   if (job.kind === "unravel") {
@@ -249,7 +265,7 @@ export async function watch(job, opening = OPENING[job.kind]) {
     facts({ came_off: job.result.off.map(id => names[id] ?? "a patch"), time_to_go_back: `${job.result.seconds} seconds` });
   } else if (job.result.patch && job.result.patch !== state.present) {
     const patch = state.patches[job.result.patch];
-    tell(job.result.say, { buttons: [button(`Look at ${patch.name}`, () => openPatch(patch.id), "plain")] });
+    tell(job.result.say, { buttons: [button(`Look at ${patch.name}`, () => openPatch(patch.id), "plain"), ...(page.after?.() ?? [])] });
     facts({ new_patch: patch.name, what_it_does: patch.does });
   } else page.greet();
 }
@@ -278,11 +294,13 @@ export const again = id => { $("patch").close(); return start("/api/again", { pa
 
 export function openPatch(id) {
   const patch = state.patches[id];
+  if (!patch) return;
   if (id === state.present) return openPresent();
   const on = state.worn.includes(id);
   $("patch-name").textContent = patch.name;
   $("patch-does").textContent = patch.does;
-  $("patch-meta").textContent = `${patch.by === "night" ? "Knitted overnight" : "You asked for it"}, ${when(patch.knitted)}. Passed on try ${patch.tries}.` + (patch.damaged ? " Another patch has damaged this one, so I won't use it. Pulling the thread on the patch after it puts it right." : "");
+  const passed = patch.tries === 1 ? "Passed on the first try." : `Passed on try ${patch.tries}.`;
+  $("patch-meta").textContent = `${patch.by === "night" ? "Knitted overnight" : "You asked for it"}, ${when(patch.knitted)}. ${passed}` + (patch.damaged ? " Another patch has damaged this one, so I won't use it. Pulling the thread on the patch after it puts it right." : "");
   $("patch-why").replaceChildren();
   if (patch.because) {
     const list = element("ul");
@@ -303,17 +321,20 @@ export function openPatch(id) {
 
 export function openPresent() {
   const patch = state.patches[state.present];
+  if (!patch) return;
   const test = patch.tests.find(row => row.right);
+  const keep = button("Keep it", async () => {
+    keep.disabled = true;
+    try {
+      await api("/api/unwrap", { patch: patch.id });
+      await refresh();
+      tell("Good. It's yours. Ask me for it any time.", { buttons: page.kept?.(patch.id) ?? [] });
+    }
+    catch (error) { keep.disabled = false; tell(error.message); }
+  });
   tell(patch.kind === "recipe" ? `It's a writing recipe: ${patch.name}. ${patch.does}` : `It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
     buttons: [
-      button("Keep it", async () => {
-        try {
-          await api("/api/unwrap", { patch: patch.id });
-          await refresh();
-          tell("Good. It's yours. Ask me for it any time.", { buttons: page.kept?.(patch.id) ?? [] });
-        }
-        catch (error) { tell(error.message); }
-      }),
+      keep,
       button("Pull the thread", () => confirmPull(patch.id), "danger"),
     ],
   });
@@ -337,6 +358,7 @@ sweater.addEventListener("keydown", event => {
 const root = document.documentElement;
 function setCalm(on) {
   root.classList.toggle("calm", on);
+  root.classList.toggle("motion", !on);
   $("calm").setAttribute("aria-pressed", String(on));
 }
 setCalm((localStorage.getItem("calm") ?? String(matchMedia("(prefers-reduced-motion: reduce)").matches)) === "true");
@@ -345,6 +367,14 @@ $("calm").addEventListener("click", () => {
   setCalm(on);
   localStorage.setItem("calm", String(on));
 });
+// A press outside a dialog closes it. Not where you type: a slip there would lose your words.
+for (const dialog of document.querySelectorAll("dialog:not(:has(textarea))")) {
+  dialog.addEventListener("pointerdown", event => {
+    const box = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
+  });
+}
 addEventListener("pointermove", event => { if (!root.classList.contains("calm")) look(sweater, event.clientX, event.clientY); }, { passive: true });
 addEventListener("resize", restThread);
+if ("ResizeObserver" in window) new ResizeObserver(restThread).observe(sweater);
 document.fonts.ready.then(restThread);

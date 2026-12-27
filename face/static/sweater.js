@@ -26,7 +26,7 @@ const TILT = [-5, 3, -2, 4, -3, 6, 2, -4, 5];
 
 const bulbs = [[214, 200], [241, 217], [270, 228], [300, 231], [330, 228], [359, 217], [386, 200]];
 const lights = line("M198 188q102 88 204 0", 4) +
-  `<g>${bulbs.map(([x, y], n) => `<ellipse class="bulb" cx="${x}" cy="${y}" rx="7" ry="10" fill="${[MUSTARD, PINK, "#7FE0FF"][n % 3]}" stroke="${INK}" stroke-width="2"/>`).join("")}</g>`;
+  `<g pointer-events="none">${bulbs.map(([x, y], n) => `<ellipse class="bulb" cx="${x}" cy="${y}" rx="7" ry="10" fill="${[MUSTARD, PINK, "#7FE0FF"][n % 3]}" stroke="${INK}" stroke-width="2"/>`).join("")}</g>`;
 const spikes = (cx, cy, width, tilt) => {
   let d = "";
   for (let n = 0; n <= 14; n++) d += `${n ? "L" : "M"}${(n / 14 - .5) * width} ${n % 2 ? -17 : 15}`;
@@ -48,7 +48,7 @@ const zig = (y, colour) => {
 };
 
 const head = `<g>
-  <g class="needles">${line("M262 22l78 76M338 22l-78 76", 8)}${line("M262 22l78 76M338 22l-78 76", 4, MUSTARD)}${dot(262, 22, 8, PINK, 3)}${dot(338, 22, 8, PINK, 3)}</g>
+  <g class="needles" pointer-events="none">${line("M262 22l78 76M338 22l-78 76", 8)}${line("M262 22l78 76M338 22l-78 76", 4, MUSTARD)}${dot(262, 22, 8, PINK, 3)}${dot(338, 22, 8, PINK, 3)}</g>
   ${dot(300, 48, 25, "#D9DEDB", 3)}${line("M286 44q14-14 28 0M288 56q12 8 24 0", 2)}
   <path d="M243 118q-6-58 57-58t57 58q4 14-8 22H251q-12-8-8-22z" fill="#D9DEDB" stroke="${INK}" stroke-width="3"/>
   <path d="M256 112q8-26 44-26t44 26v24q0 40-44 40t-44-40z" fill="#8D5A3B" stroke="${INK}" stroke-width="3"/>
@@ -82,7 +82,7 @@ export function draw(holder, { worn, patches, present }) {
       <pattern id="stitch" width="16" height="13" patternUnits="userSpaceOnUse"><path d="M1 2l7 8 7-8" fill="none" stroke="#9C0C24" stroke-width="3" stroke-linecap="round"/></pattern>
       <clipPath id="left"><rect id="hem" width="600" height="680"/></clipPath>
     </defs>
-    <path id="yarn" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path id="yarn-top" fill="none" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>
+    <path id="yarn" pointer-events="none" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path id="yarn-top" pointer-events="none" fill="none" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>
     <g clip-path="url(#left)">
       ${[["M186 176q-50 14-72 92L48 416l72 32 66-128z"], [right]].map(([d]) =>
         `<path d="${d}" fill="${RED}"/><path d="${d}" fill="url(#stitch)"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`).join("")}
@@ -104,7 +104,12 @@ export function draw(holder, { worn, patches, present }) {
 
 // How much of the sweater is left while the thread runs: 1 is all of it.
 export function hem(holder, left) {
-  holder.querySelector("#hem")?.setAttribute("height", String(190 + 490 * left));
+  const height = 190 + 490 * left;
+  holder.querySelector("#hem")?.setAttribute("height", String(height));
+  const y = Math.min(612, height);
+  const d = `M416 ${y}C446 ${y + 26} 472 ${y + 10} 496 ${y + 38}S532 ${y + 52} 556 ${y + 55}`;
+  holder.querySelector("#yarn")?.setAttribute("d", d);
+  holder.querySelector("#yarn-top")?.setAttribute("d", d);
 }
 
 export function look(holder, x, y) {

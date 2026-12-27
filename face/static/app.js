@@ -38,7 +38,7 @@ page.drawn = function drawDiary() {
   $("entries").replaceChildren(...state.diary.map(entry => {
     const row = element("li"), text = element("div");
     text.append(element("strong", entry.said), element("p", entry.answer));
-    row.append(text, element("span", `${when(entry.at)}, ${how[entry.how] || ""}`, "small"));
+    row.append(text, element("span", [when(entry.at), how[entry.how]].filter(Boolean).join(", "), "small"));
     return row;
   }));
 };
@@ -69,7 +69,10 @@ async function ask(said, fresh = false) {
         $("next").append(list);
       }
     }
-  } catch (error) { tell(error.message); }
+  } catch (error) {
+    if (!$("said").value.trim()) $("said").value = said;
+    tell(error.message);
+  }
   setBusy(false);
 }
 
@@ -90,24 +93,36 @@ $("talk").addEventListener("click", async () => {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch { return tell("I can't hear you. Let this page use your microphone, or type instead."); }
   const pieces = [];
-  recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = event => pieces.push(event.data);
-  recorder.onstop = async () => {
-    const kind = recorder.mimeType;
+  try {
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = event => pieces.push(event.data);
+    recorder.onstop = async () => {
+      const kind = recorder.mimeType;
+      recorder = null;
+      $("talk").textContent = "Talk";
+      $("talk").setAttribute("aria-pressed", "false");
+      stream.getTracks().forEach(track => track.stop());
+      setBusy(true);
+      tell("Let me think…", { loud: false });
+      try {
+        const reply = await fetch("/api/listen", { method: "POST", headers: { "X-Knitmas": "1", "Content-Type": kind }, body: new Blob(pieces) });
+        const type = reply.headers.get("Content-Type") || "";
+        if (!type.includes("json")) throw new Error("I nodded off. Reload the page.");
+        const data = await reply.json();
+        if (!reply.ok) throw new Error(data.error || "I couldn't make that out.");
+        if (!data.said) { setBusy(false); return tell("I didn't catch a word of that."); }
+        setBusy(false);
+        await ask(data.said);
+      } catch (error) { setBusy(false); tell(error.message || "I couldn't make that out."); }
+    };
+    recorder.start();
+  } catch {
     recorder = null;
-    $("talk").textContent = "Talk";
     stream.getTracks().forEach(track => track.stop());
-    tell("Let me think…", { loud: false });
-    try {
-      const reply = await fetch("/api/listen", { method: "POST", headers: { "X-Knitmas": "1", "Content-Type": kind }, body: new Blob(pieces) });
-      const data = await reply.json();
-      if (!reply.ok) throw new Error(data.error);
-      if (!data.said) return tell("I didn't catch a word of that.");
-      await ask(data.said);
-    } catch (error) { tell(error.message || "I couldn't make that out."); }
-  };
-  recorder.start();
+    return tell("I can't record audio in this browser. Type instead.");
+  }
   $("talk").textContent = "Stop";
+  $("talk").setAttribute("aria-pressed", "true");
   tell("I'm listening. Press Stop when you're done.", { loud: false });
 });
 
@@ -124,7 +139,7 @@ page.greet = function greet() {
     const ideas = ["Knit me a tool that says what's due this week", "Knit me a tool that turns any time zone into Nigeria time", "Knit me a tool that remembers when I last stood up"];
     return tell("I'm a bit bare. Ask me for something.", { buttons: ideas.map(idea => button(idea, () => ask(idea), "plain")) });
   }
-  const damaged = state.worn.find(id => state.patches[id].damaged);
+  const damaged = state.worn.find(id => state.patches[id]?.damaged);
   if (damaged) return tell(`Something has chewed my ${state.patches[damaged].name} patch. Pull the newest thread and I'll be right again.`);
   const morning = state.night && !state.night.patch && Date.now() - new Date(state.night.at) < 12 * 3600e3;
   tell(morning ? state.night.say : "What do you need?");
@@ -136,7 +151,7 @@ page.greet = function greet() {
     setBusy(false);
     if (state.job && !state.job.done) { setBusy(true); await watch(state.job); setBusy(false); }
     else page.greet();
-    const { damaged } = await api("/api/check", {});
+    const { damaged } = await api("/api/check", {}).catch(() => ({ damaged: [] }));
     if (damaged.length) { await refresh(); if (!busy) page.greet(); }
   } catch (error) { redraw(); tell(error.message); setBusy(false); }
 })();

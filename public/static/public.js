@@ -47,7 +47,11 @@ function knitBackButtons() {
 }
 
 page.after = () => [...knitBackButtons(), ...tryButtons()];
-page.kept = id => questions(state.patches[id]).map((question, number) => button(question.said, () => tryPatch(id, number)));
+page.kept = id => [
+  ...questions(state.patches[id]).map((question, number) => button(question.said, () => tryPatch(id, number))),
+  ...state.worn.filter(other => other !== id && other !== state.present)
+    .flatMap(other => questions(state.patches[other]).map((question, number) => button(question.said, () => tryPatch(other, number), "plain"))),
+];
 
 async function tryPatch(patch, question) {
   if (busy) return;
@@ -95,12 +99,15 @@ $("skip").addEventListener("click", async () => {
 
 (async function arrive() {
   setBusy(true);
+  await refresh().catch(() => redraw());
   let tidying = false, misses = 0;
   for (;;) {
     let reply;
     try { reply = await api("/api/hello", { again: tidying }, 10_000); misses = 0; }
     catch (error) {
-      if (++misses === 40) tell("I'm slow to wake today. Try reloading the page.");
+      misses++;
+      if (misses === 6) tell("Waking up the sweater…", { loud: false });
+      else if (misses === 30) tell("I'm slow to wake today. Try reloading the page.");
       await pause(700);
       continue;
     }
@@ -111,6 +118,7 @@ $("skip").addEventListener("click", async () => {
       continue;
     }
     if (!reply.tidying) break;
+    await refresh().catch(() => {});
     if (!tidying) tell("The last visitor left loose wool everywhere. Let me tidy up.", { loud: false });
     tidying = true;
     await pause(700);

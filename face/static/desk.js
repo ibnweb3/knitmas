@@ -25,16 +25,32 @@ export function hackathonRow(event) {
   return row;
 }
 
+const EMPTY_FILTER = {
+  New: "Nothing new since yesterday.",
+  Online: "No online hackathons in this list.",
+  Cash: "No cash-prize hackathons in this list.",
+  All: "None right now.",
+};
+
 function drawHackathons() {
   $("hunt-count").textContent = state.hunted ? `(${state.hackathons.length} open, checked ${when(state.hunted)})` : "(she looks tonight)";
+  const hasAny = state.hackathons.length > 0;
+  $("hunt-filters").hidden = !hasAny;
+  if (!hasAny) {
+    $("hunt-filters").replaceChildren();
+    $("hackathons").replaceChildren(element("li", state.hunted ? "No open hackathons found on the last check." : "She checks Devpost and Devfolio at 02:00 and lists open hackathons here.", "empty"));
+    return;
+  }
+  const names = Object.keys(FILTERS);
   const shown = state.hackathons.filter(FILTERS[filter]);
-  $("hunt-filters").replaceChildren(...Object.keys(FILTERS).map(name => {
-    const made = button(name, () => { filter = name; drawHackathons(); $("hunt-filters").children[Object.keys(FILTERS).indexOf(name)].focus(); }, "plain");
+  $("hunt-filters").replaceChildren(...names.map((name, index) => {
+    const count = state.hackathons.filter(FILTERS[name]).length;
+    const made = button(`${name} (${count})`, () => { filter = name; drawHackathons(); $("hunt-filters").children[index].focus(); }, "plain");
     made.setAttribute("aria-pressed", String(name === filter));
     return made;
   }));
   $("hackathons").replaceChildren(...shown.map(hackathonRow));
-  if (!shown.length) $("hackathons").append(element("li", filter === "New" ? "Nothing new since yesterday." : "None right now."));
+  if (!shown.length) $("hackathons").append(element("li", EMPTY_FILTER[filter] || "None right now.", "empty"));
 }
 
 // ---------- Checked ideas ----------
@@ -66,12 +82,14 @@ export function openChecked(found) {
   $("verdict-say").textContent = found.kind === "idea" ? found.say : event.name;
   $("verdict-about").replaceChildren(...(found.kind === "idea" ? [found.idea] : [`Closes ${day(event.closes) ?? "on a day I couldn't find"}. `]));
   if (event?.link) $("verdict-about").append(" ", link(event.link, found.kind === "idea" ? `For ${event.name}` : "Open its page"));
+  else if (found.kind === "idea" && event?.name) $("verdict-about").append(` For ${event.name}`);
   const groups = [["Must", "musts"], ["Hand in", "hand_in"], ["Careful", "blockers"], ["Prize", "prizes"], ["Judged", "judging"]];
   $("verdict-rows").replaceChildren(...(found.kind === "idea"
-    ? found.rows.map(row => line(STAMP[row.verdict], row.verdict.replace(" ", ""), row.check, row.why, row.proof))
+    ? found.rows.map(row => line(STAMP[row.verdict] ?? row.verdict, row.verdict.replace(" ", ""), row.check, row.why, row.proof))
     : groups.flatMap(([mark, key]) => event[key].map(row => line(mark, "", row.what, "", [{ text: row.quote }])))));
   $("verdict-fix").replaceChildren(...(found.fix ? [element("strong", "Change this first"), element("p", found.fix)] : []));
   if (!$("verdict").open) $("verdict").showModal();
+  $("verdict").scrollTop = 0;
 }
 
 export function drawDesk() {
@@ -79,13 +97,28 @@ export function drawDesk() {
   $("checks").hidden = !state.checked.length;
   $("checked").replaceChildren(...state.checked.map(found => {
     const row = element("li"), text = element("div");
-    text.append(element("strong", found.kind === "idea" ? found.idea.slice(0, 110) : found.event.name), element("p", `${found.say} ${when(found.at)}`));
+    const title = found.kind === "idea" ? (found.idea.length > 110 ? `${found.idea.slice(0, 109).trimEnd()}…` : found.idea) : found.event.name;
+    text.append(element("strong", title), element("p", `${found.say} · ${when(found.at)}`));
     row.append(text, button("Look", () => openChecked(found), "plain"));
     return row;
   }));
 }
 
+function vetTrouble(text = "") {
+  $("vet-trouble").textContent = text;
+  $("vet-trouble").hidden = !text;
+}
+for (const id of ["idea", "event", "rules"]) $(id).addEventListener("input", () => vetTrouble());
+
 $("vet-form").addEventListener("submit", event => {
   event.preventDefault();
-  if (!busy) start("/api/vet", { idea: $("idea").value.trim(), link: $("event").value.trim(), rules: $("rules").value.trim() });
+  vetTrouble();
+  if (busy) return vetTrouble("My hands are full. Let me finish this first.");
+  const idea = $("idea").value.trim(), link = $("event").value.trim(), rules = $("rules").value.trim();
+  const short = idea.split(/\s+/).filter(Boolean).length < 5;
+  if ((!idea && !link && !rules) || (idea && short && !link && !rules)) {
+    return vetTrouble("Tell me the idea in a sentence (at least 5 words), or give me a link or the rules.");
+  }
+  $("card").scrollIntoView({ behavior: document.documentElement.classList.contains("calm") ? "auto" : "smooth", block: "nearest" });
+  start("/api/vet", { idea, link, rules });
 });
