@@ -16,7 +16,7 @@ The short version is in the [README](../README.md). To run your own, see [SETUP.
 
 **She checks ideas, harshly.** Give her an idea and a link to the event, or paste the rules. She reads the page, searches GitHub and Hacker News, and marks eight things pass, fail or not yet. The model may only point at words. Plain code checks that those words are really on the page or in your idea, and gives the mark. No proof means "not yet". One mark she can never give alone: whether a real person likes it.
 
-**She writes your form answers.** Paste a submission form's questions, and she answers them from your project notes. Plain code counts the letters against each limit and flags every number and link that isn't in your notes. What she doesn't know, she leaves empty and asks you for. She can still put your facts badly, so read the answers. She never sends a form.
+**She writes your form answers.** While you build, your coding agent hands her one true fact each time something is finished. Give her a form's questions, on her page or through your agent, and she answers from those facts. Plain code counts the letters against each limit and flags every number and link that isn't in your notes. What she doesn't know, she leaves empty and asks you for. She can still put your facts badly, so read the answers. She never sends a form.
 
 **She knows what's left.** Ask "what is remaining?" and she lists it for each project: unfinished answers, your own list, and three things people forget. If two projects are due within a week, she asks which one you'll drop.
 

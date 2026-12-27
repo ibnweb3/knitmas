@@ -1,31 +1,42 @@
 # Knitmas
 
-**I'm ibnweb3. I build alone at home in Nigeria, and I keep telling AI the same things: "too long", "more catchy and emotional".**
+**I'm ibnweb3. I build hackathon projects alone at home in Nigeria, chatting with Claude Code and Antigravity all day.**
 
-**Knitmas is my AI grandma. She notices what I repeat, and overnight she makes me a small tool for it.**
+**Knitmas is my AI grandma. She learns from those chats while I build, so I never have to message her. She makes me a new tool overnight, and she writes my hackathon form answers.**
 
-**If I don't like the tool, I pull a thread on her sweater, and her whole computer goes back to before she made it.**
+**If I don't like a tool, I pull a thread on her sweater, and her whole computer goes back to before she made it.**
 
 ### [▶ Pull a thread yourself](https://knitmas-bwo3s.sprites.app) (no login) · [Judges start here](https://knitmas-bwo3s.sprites.app/judges)
 
 ## The problem
-On 25 December I went back to AI **8 times in one afternoon** for one kind of message. It was too long, then not emotional enough. The next new chat knew none of it.
+When I build alone, I am the whole team. I repeat myself to AI, and every new chat forgets me. Then the deadline comes and I have to remember everything I built, to fill in a form.
 
-I would never stop to build a tool for that. So she does it while I sleep.
+A helper that needs me to stop and explain things is one more job. So Knitmas doesn't wait to be told.
 
-## How it works, in three pictures
+## A day with her
 
-### 1. In the morning there is a present
-She shows what she made, my own words that made her do it, and a before and after. This is the first one she ever made me, on 27 December.
+### 1. While I build, she learns
+I just work with Claude. She picks up what I repeat, how I like things, and the small jobs Claude does for me. This is what she had noticed by 27 December (I left out two lines meant for one person):
 
-![Knitmas shows a gift: posts written my way, because I said "more catchy and emotional", with the same made-up post before and after](docs/images/gift.png)
+![A list called "What I noticed while you built". I asked for one kind of message 8 times, and she wrote down rules from my own words](docs/images/noticed.png)
 
-### 2. If I keep it, it becomes a patch on her sweater
-Each patch is a small program that does one job. This one turns any time into Nigeria time. The hackathon closes at 11:59 PM Pacific, and she says that is 8:59 on Saturday morning for me.
+She sees only my own messages, only from folders I listed, and she gets short notes, not the chats.
 
-![A patch on the sweater answers a question about time zones](docs/images/use.png)
+### 2. While I sleep, she makes a tool
+In the morning there is a wrapped present. It shows what it does, why she made it, and a before and after. I keep it or I don't.
 
-### 3. If I hate it, I pull the thread
+![Knitmas shows a gift: posts written my way, with the same made-up post before and after](docs/images/gift.png)
+
+### 3. When the form is due, she already knows the answers
+Each time Claude finishes something, it can hand her one true fact. When I need the form, she writes it from those facts, counts every limit, and leaves a gap where only I know the answer.
+
+I tried it on this hackathon's own form. Claude gave her 16 facts, and she had 6 of 7 answers ready in about 12 seconds. The one she left empty was the link to a post I hadn't made yet.
+
+![Form answers for this hackathon: the demo link filled in, the post link left empty and marked, and a written answer for the judges](docs/images/form.png)
+
+I still read them, change what I want, and send the form myself.
+
+### 4. If I hate a tool, I pull the thread
 The sweater comes undone and her computer really goes back in time. The clock on screen is the real time it took.
 
 | Pulling | Gone, 6.8 seconds later |
@@ -45,10 +56,12 @@ Press any patch to see the tests it passed and its real code. Plain rules mark t
 ![A patch opened up: what it does, three tests it passed, and its real code](docs/images/patch.png)
 
 ## What else she does for me
+- **Answers from her tools.** Each patch on her sweater is a small tested program, like this one that turns any time into Nigeria time.
 - **Messages me on Telegram** every morning: the present, new hackathons, and what is due.
-- **Finds hackathons** each night and checks my ideas against their rules.
-- **Drafts my form answers** from my notes, and leaves a gap where she doesn't know.
-- **Works with Claude Code and Antigravity**, so they can use her tools too.
+- **Finds hackathons** each night, and checks my ideas against their rules.
+- **Keeps the list** of what is left to do. Claude ticks things off as they get done.
+
+![A patch on the sweater answers a question about time zones](docs/images/use.png)
 
 ## What powers her
 | Service, through a Fly connector | What it is for |
@@ -66,10 +79,11 @@ The keys stay with Fly. None are on her computers.
 - I am her only user so far.
 - Her tools have no internet, so no weather or live prices.
 - She makes at most one tool a night.
+- Claude decides when to hand her a fact, so it can miss some. I can add them on her page.
 - The AI also writes the tests, so a wrong idea can pass. That is why the thread exists.
 - She uses Gemini's free tier, so don't tell her secrets.
 
-The public page uses made-up diaries. My own copy is private, so the first picture shows my real gift on a sample sweater.
+The public page uses made-up diaries. My own copy is private, so three pictures here show my real notes, gift and answers in a local copy of the page.
 
 ## Read more
 [How it works in detail](docs/HOW-IT-WORKS.md) · [Run your own](docs/SETUP.md) · [Design](DESIGN.md)

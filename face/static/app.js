@@ -37,8 +37,8 @@ function drawNoticed() {
   $("noticed-count").textContent = `(${state.habits.length + jobs.length})`;
   const row = (title, lines, side) => {
     const made = element("li"), text = element("div");
-    text.append(element("strong", title), ...lines.map(line => element("p", line)));
-    made.append(text, element("span", side, "small"));
+    text.append(element("strong", title), element("p", side, "small"), ...lines.map(line => element("p", line)));
+    made.append(text);
     return made;
   };
   $("noticed").replaceChildren(
