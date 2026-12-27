@@ -1,10 +1,10 @@
 # Knitmas
 
-**I'm ibnweb3. I build hackathon projects alone at home in Nigeria, chatting with Claude Code and Antigravity all day.**
+**Knitmas is an AI grandma who lives on [Fly.io Sprites](https://sprites.dev). While I build with Claude Code, she learns from our chats, knits me a new tool overnight with Gemini, and drafts my hackathon form answers.**
 
-**Knitmas is my AI grandma. She learns from those chats while I build, so I never have to message her. She makes me a new tool overnight, and she writes my hackathon form answers.**
+**How she does it:** Gemini thinks and writes the tools, Pinecone finds her old notes, Deepgram lets her hear and speak, Box holds files she can read, and Telegram brings me her morning message. If I hate a tool, I pull a thread on her sweater, and a Sprite checkpoint puts her whole computer back to before she made it.
 
-**If I don't like a tool, I pull a thread on her sweater, and her whole computer goes back to before she made it.**
+**Who it's for:** me, ibnweb3. I build hackathon projects alone at home in Nigeria. Made for [Fly.io Hack-mas](https://fly.io/hackmas).
 
 ### [▶ Pull a thread yourself](https://knitmas-bwo3s.sprites.app) (no login) · [Judges start here](https://knitmas-bwo3s.sprites.app/judges)
 
