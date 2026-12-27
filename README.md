@@ -1,7 +1,9 @@
 # Knitmas
 
-**I'm ibnweb3. I build alone at home in Nigeria, and I keep telling AI the same things: "it too long", "more catchy and emotional".**
+**I'm ibnweb3. I build alone at home in Nigeria, and I keep telling AI the same things: "too long", "more catchy and emotional".**
+
 **Knitmas is my AI grandma. She notices what I repeat, and overnight she makes me a small tool for it.**
+
 **If I don't like the tool, I pull a thread on her sweater, and her whole computer goes back to before she made it.**
 
 ### [▶ Pull a thread yourself](https://knitmas-bwo3s.sprites.app) (no login) · [Judges start here](https://knitmas-bwo3s.sprites.app/judges)
