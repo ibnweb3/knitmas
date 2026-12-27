@@ -30,7 +30,7 @@ She gets uglier as she gets more useful.
 
 **She learns how you like your writing.** Correct a draft in Claude Code or Antigravity ("it's too long", "praise first") and she can knit a recipe from it overnight. Each rule shows the words you said. Open the present, and the next draft can follow it from the start. Pull the thread and it is gone.
 
-**She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, what is due within two days, and what is left on projects due within four. She answers one person only.
+**She can write to you on Telegram.** One message in the morning: what she knitted, new hackathons, what is due within two days, and what is left on projects due within four. She answers one person only, and you can ask her things there too.
 
 **Your coding agent can tell her things.** Connect Claude Code or Antigravity, and when you ask it for a small job, it leaves her a one-line note. Ask twice, and she may knit a tool for it that night. The agent can also use her tools, see what is left on your projects and tick things off, and it must ask you before it pulls a thread. See [Connect your agent](#connect-your-agent).
 
@@ -40,7 +40,7 @@ An agent that writes its own tools will sooner or later write a bad one. So the 
 | | The face | The body |
 |---|---|---|
 | Does | The page, thinking, your notes, her diary | Runs the patches |
-| Services | Gemini, Deepgram, Box, Pinecone | None. All four refuse it |
+| Services | Gemini, Deepgram, Box, Pinecone, X search, Telegram | None. No connector lets it in |
 | Internet | Yes | None |
 | Runs code an AI wrote | Never | Yes, locked in |
 | Pulling the thread | Untouched, so your notes survive | Goes back to a checkpoint |
@@ -63,6 +63,8 @@ No service key is ever on a Sprite. Fly adds it on the way out.
 | **Pinecone** | Finds patterns and diary entries by meaning, once there are more than a handful |
 | **Box** | Her reading pile. Drop a text file in the folder and ask about it |
 | **Deepgram** | Her ears and her voice |
+| **DataXAPI** (optional) | Searches X for new hackathons |
+| **Telegram**, as a custom API (optional) | Her morning message, and answers to one person |
 
 ## How she knows a patch works
 1. The model writes three examples with expected answers **before** any code exists.
