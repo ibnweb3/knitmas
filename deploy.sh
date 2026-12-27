@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ./deploy.sh [face|body|public]   (face and body when left out). Needs .env, see README.
+# Usage: ./deploy.sh [face|body|public]   (face and body when left out). Needs .env, see docs/SETUP.md.
 set -euo pipefail
 cd "$(dirname "$0")"
 export MSYS_NO_PATHCONV=1 FLY_NO_PROMPT=1

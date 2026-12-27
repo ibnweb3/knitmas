@@ -74,6 +74,7 @@ export function facts(answer) {
         ? [item.name, item.time, item.number].filter(part => part !== null && part !== undefined).map(nice).join(", ") : nice(item))));
       dd.append(list);
     } else dd.textContent = nice(value);
+    if (dd.textContent.length > 90 && !Array.isArray(value)) row.className = "long";
     row.append(element("dt", words(key)), dd);
     $("facts").append(row);
   }
@@ -337,7 +338,7 @@ export function openPresent() {
     catch (error) { keep.disabled = false; tell(error.message); }
   });
   const recipe = patch.kind === "recipe";
-  tell(recipe ? `You keep correcting this: ${patch.asked.replace(/\.$/, "").toLowerCase()}. Now I do it your way the first time.` : `It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
+  tell(recipe ? `You keep asking for this: ${patch.asked.replace(/\.$/, "").toLowerCase()}. From now on I do it your way the first time.` : `It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
     buttons: [
       keep,
       button("Pull the thread", () => confirmPull(patch.id), "danger"),

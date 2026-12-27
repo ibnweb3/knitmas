@@ -78,7 +78,7 @@ def present():
     parts, buttons = [f"🎁 <b>I made you something last night: {safe(patch['name'])}</b>"], []
     if patch.get("kind") == "recipe":
         rules = "".join(f"\n• {safe(row['rule'])} (“{safe(row['said'])}”)" for row in patch["because"])
-        parts.append(f"You keep correcting this job: {safe(patch['asked'].rstrip('.').lower())}. Now I do these without being told, because you said so:{rules}")
+        parts.append(f"You keep asking for this: {safe(patch['asked'].rstrip('.').lower())}. From now on I do it your way the first time, because you said:{rules}")
         try:
             seen = grandma.sample(patch["id"])
             parts.append(f"👀 <b>See the difference</b>\nMade-up example: {safe(seen['about'].rstrip('.'))}\n\n<b>Before</b>\n<blockquote>{safe(seen['before'])}</blockquote>\n"
@@ -91,7 +91,7 @@ def present():
         test = next((row for row in patch["tests"] if row["right"] and row.get("said")), None)
         if test:
             parts.append(f"👀 <b>See what it says</b>\nIn one of its tests it answered:\n<blockquote>{safe(test['said'])}</blockquote>")
-    parts.append(how_to_use(patch) + "\n\n<b>Keep it</b> and it's yours. <b>Pull the thread</b> and it's gone, as if I never made it.")
+    parts.append(how_to_use(patch) + "\n\n<b>Keep it</b> and it's yours. <b>Pull the thread</b> and it comes off, and my computer goes back to before I made it.")
     return "\n\n".join(parts), [*buttons, [("Keep it", f"keep:{patch['id']}"), ("Pull the thread", f"pull:{patch['id']}")]]
 
 
