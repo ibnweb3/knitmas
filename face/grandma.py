@@ -220,6 +220,19 @@ def recipe(patch):
     return {"name": worn["name"], "rules": reply["answer"]["rules"]}
 
 
+def sample(patch):
+    """What a recipe changes, shown on a made-up example. Written once, then kept with the patch."""
+    entry = book.pages["patches"].get(patch)
+    if not entry or entry.get("kind") != "recipe":
+        raise Trouble("I have no example for that one.")
+    if not entry.get("sample"):
+        made = brain.before_and_after(entry["asked"], [row["rule"] for row in entry["because"]])
+        with book.lock:
+            entry["sample"] = {name: made[name].strip()[:600] for name in ("about", "before", "after")}
+            book.write()
+    return entry["sample"]
+
+
 def use(patch, said, now):
     if patch.get("kind") == "recipe":
         reply = run(patch, said, {}, now)
@@ -453,7 +466,7 @@ def night():
 
 
 def write_recipe(this):
-    """With no small tool to make, knit how you like something written. This needs no AI."""
+    """With no small tool to make, knit how you like something written. Only the example needs AI."""
     one = recipes.ready()
     if not one:
         return rest("You didn't repeat yourself, so I rested my hands.")
@@ -472,6 +485,10 @@ def write_recipe(this):
     with book.lock:
         book.pages["night"] = {"at": book.stamp(), "patch": entry["id"], "say": say}
         book.write()
+    try:
+        sample(entry["id"])
+    except Trouble:
+        pass  # the present asks again when it is opened
     return {"patch": entry["id"], "say": say}
 
 

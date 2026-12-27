@@ -20,7 +20,7 @@ from services import Trouble
 
 MARK = {"pass": "✅", "fail": "❌", "not yet": "➖"}
 HELLO = ("I'm Grandma. Ask me for anything small, like you would ask a friend. Ask twice and I'll knit you a tool for it overnight.\n\n"
-         "/new shows hackathons I found\n/vet checks an idea: /vet your idea and a link to the event\n/left shows what is left on your projects\n/patches shows what I'm wearing")
+         "/new shows hackathons I found\n/vet checks an idea: /vet your idea and a link to the event\n/left shows what is left on your projects\n/patches shows what I'm wearing\n/gift shows your present again")
 
 
 def call(method, **body):
@@ -66,11 +66,33 @@ def one_hackathon(event):
     return f"• {link_to(event)}\n   {safe(', '.join(filter(None, facts)))}"
 
 
+def how_to_use(patch):
+    if patch.get("kind") == "recipe":
+        return f"To use it, send me “{safe(patch['asked'].rstrip('.'))}” with your facts after it. Your coding agent can use it too."
+    return f"To use it, just ask me again: “{safe((patch.get('because') or [{'said': patch['asked']}])[0]['said'])}”"
+
+
 def present():
+    """The present, with enough on show to choose: what it does, why, and what comes out of it."""
     patch = book.pages["patches"][book.pages["present"]]
-    why = "".join(f"\n• {safe(row['rule'])} (“{safe(row['said'])}”)" if row.get("rule") else f"\n• {safe(row['said'])}" for row in patch.get("because", []))
-    text = f"🎁 <b>I made you something last night.</b>\n\n<b>{safe(patch['name'])}</b>\n{safe(patch['does'])}"
-    return text + (f"\n\nBecause you {'said' if patch.get('kind') == 'recipe' else 'asked'}:{why}" if why else ""), [[("Keep it", f"keep:{patch['id']}"), ("Pull the thread", f"pull:{patch['id']}")]]
+    parts, buttons = [f"🎁 <b>I made you something last night: {safe(patch['name'])}</b>"], []
+    if patch.get("kind") == "recipe":
+        rules = "".join(f"\n• {safe(row['rule'])} (“{safe(row['said'])}”)" for row in patch["because"])
+        parts.append(f"You keep correcting this job: {safe(patch['asked'].rstrip('.').lower())}. Now I do these without being told, because you said so:{rules}")
+        try:
+            seen = grandma.sample(patch["id"])
+            parts.append(f"👀 <b>See the difference</b>\nMade-up example: {safe(seen['about'].rstrip('.'))}\n\n<b>Before</b>\n<blockquote>{safe(seen['before'])}</blockquote>\n"
+                         f"<b>With it</b>\n<blockquote>{safe(seen['after'])}</blockquote>")
+        except Trouble:
+            buttons.append([("Show me an example", f"show:{patch['id']}")])
+    else:
+        asked = "".join(f"\n• {safe(row['said'])}" for row in patch.get("because", []))
+        parts.append(safe(patch["does"]) + (f"\n\nYou asked for it more than once:{asked}" if asked else ""))
+        test = next((row for row in patch["tests"] if row["right"] and row.get("said")), None)
+        if test:
+            parts.append(f"👀 <b>See what it says</b>\nIn one of its tests it answered:\n<blockquote>{safe(test['said'])}</blockquote>")
+    parts.append(how_to_use(patch) + "\n\n<b>Keep it</b> and it's yours. <b>Pull the thread</b> and it's gone, as if I never made it.")
+    return "\n\n".join(parts), [*buttons, [("Keep it", f"keep:{patch['id']}"), ("Pull the thread", f"pull:{patch['id']}")]]
 
 
 def verdict(found):
@@ -167,6 +189,8 @@ def heard(text):
             return tell("I'm a bit bare. Ask me for something.")
         return tell("\n".join(f"• <b>{safe(p['name'])}</b>: {safe(p['does'])}" for p in worn),
                     [[(f"Pull {p['name']}"[:40], f"pull:{p['id']}")] for p in worn[::-1][:8]])
+    if word == "/gift":
+        return tell(*present()) if book.pages["present"] else tell("Nothing is wrapped right now. /patches shows what I'm wearing.")
     if word == "/left":
         return tell(safe(projects.what_is_left()))
     if word == "/vet":
@@ -205,7 +229,9 @@ def pressed(data):
     if action == "keep":
         if what == book.pages["present"]:
             grandma.unwrap(what)
-        return tell("Good. It's yours. Ask me for it any time.")
+        return tell(f"Good. It's yours. {how_to_use(patch)}")
+    if action == "show":
+        return tell(*present()) if what == book.pages["present"] else tell("That one is already unwrapped. /patches shows what I'm wearing.")
     if action == "again":
         return finish(grandma.knit_again(what))
     if action == "pull":
@@ -310,6 +336,6 @@ def connect(chat, door):
     if door:
         call("setWebhook", url=door, secret_token=secret, allowed_updates=["message", "callback_query"], max_connections=1, drop_pending_updates=True)
     call("setMyCommands", commands=[{"command": "new", "description": "Hackathons I found"}, {"command": "vet", "description": "Check an idea"}, {"command": "left", "description": "What is left to do"},
-                                    {"command": "patches", "description": "What I'm wearing"}])
+                                    {"command": "patches", "description": "What I'm wearing"}, {"command": "gift", "description": "Show my present again"}])
     tell(HELLO)
     return {"ok": True}

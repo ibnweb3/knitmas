@@ -135,6 +135,19 @@ What they say now comes before these rules. Use only facts they gave. Where a fa
 Reply with the finished text and nothing else.""").strip()
 
 
+def before_and_after(job, rules):
+    """One made-up piece of writing without the rules, and again with them, so a recipe can be seen and not just named."""
+    listed = "\n".join(f"- {rule}" for rule in rules)
+    return think(f"""Show someone what their own writing rules change. The job: {show(job)}
+Their rules:
+{listed}
+
+"about": a small, harmless, made-up subject for it, in at most 8 words, such as "an app that reminds you to water plants".
+"before": the text as an ordinary assistant would first write it, before hearing the rules. Write it fairly, not badly on purpose.
+"after": the same text again with the same facts, following every rule, so the difference is easy to see.
+Each text is under 45 words. No numbers, links, hashtags or real names. Plain text only.""", form(about=TEXT, before=TEXT, after=TEXT), temperature=0.6)
+
+
 def pick_hackathons(said, rows, now):
     listed = "\n".join(f'{n}. {show({k: v for k, v in row.items() if k != "link"})}' for n, row in enumerate(rows))
     return think(f"""{WHO}

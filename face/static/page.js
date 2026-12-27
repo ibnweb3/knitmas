@@ -306,6 +306,7 @@ export function openPatch(id) {
     const list = element("ul");
     list.append(...patch.because.map(entry => element("li", `${entry.rule ? `${entry.rule}: ` : ""}“${entry.said}” (${when(entry.at)})`)));
     $("patch-why").append(element("p", patch.kind === "recipe" ? "Because you said:" : "Because you asked:"), list);
+    if (patch.sample) $("patch-why").append(element("p", `A made-up example: ${patch.sample.about}`), element("p", `Before: “${patch.sample.before}”`), element("p", `With it: “${patch.sample.after}”`));
   }
   $("patch-tests").replaceChildren(...patch.tests.map(test => {
     const row = element("li");
@@ -318,6 +319,9 @@ export function openPatch(id) {
   $("patch").showModal();
   $("patch").scrollTop = 0;
 }
+
+// What a recipe changes, on a made-up example.
+const difference = patch => patch.sample ? { made_up_example: patch.sample.about, before: patch.sample.before, with_it: patch.sample.after } : {};
 
 export function openPresent() {
   const patch = state.patches[state.present];
@@ -332,13 +336,18 @@ export function openPresent() {
     }
     catch (error) { keep.disabled = false; tell(error.message); }
   });
-  tell(patch.kind === "recipe" ? `It's a writing recipe: ${patch.name}. ${patch.does}` : `It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
+  const recipe = patch.kind === "recipe";
+  tell(recipe ? `You keep correcting this: ${patch.asked.replace(/\.$/, "").toLowerCase()}. Now I do it your way the first time.` : `It's a ${patch.name.toLowerCase()} patch. ${patch.does}`, {
     buttons: [
       keep,
       button("Pull the thread", () => confirmPull(patch.id), "danger"),
     ],
   });
-  if (patch.kind === "recipe") facts({ because_you_said: patch.because.map(entry => `${entry.rule}: “${entry.said}”`) });
+  if (recipe) {
+    const show = () => facts({ because_you_said: patch.because.map(entry => `${entry.rule}: “${entry.said}”`), ...difference(patch) });
+    show();
+    if (!patch.sample) api("/api/sample", { id: patch.id }, 50_000).then(sample => { patch.sample = sample; if (keep.isConnected) show(); }).catch(() => {});
+  }
   else facts({ because_you_asked: (patch.because || []).map(entry => entry.said), one_it_passed: test ? test.said : null });
 }
 

@@ -52,7 +52,8 @@ class Recipes(unittest.TestCase):
         book.pages.clear()
         book.pages.update(json.loads(json.dumps(book.EMPTY)))
         self.body = Body()
-        for target, name, value in ((services, "body", self.body), (services, "remember", mock.Mock())):
+        self.example = mock.Mock(return_value={"about": "a plant app", "before": "It waters <plants>.", "after": "Never lose a fern again!"})
+        for target, name, value in ((services, "body", self.body), (services, "remember", mock.Mock()), (brain, "before_and_after", self.example)):
             patch = mock.patch.object(target, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -90,6 +91,37 @@ class Recipes(unittest.TestCase):
         self.assertEqual(grandma.usable(), [])  # still wrapped
         grandma.unwrap(made["id"])
         self.assertEqual(grandma.recipe(made["id"])["rules"], ['Say "hi" first\\, then ✨ joy', "Keep it short"])
+
+    def test_the_present_shows_what_it_changes(self):
+        self.learn(rule("Keep it short"))
+        self.night()
+        text, buttons = phone.present()
+        for part in ("write a post about a project", "It waters &lt;plants&gt;.", "Never lose a fern again!", "To use it, send me", "Pull the thread"):
+            self.assertIn(part, text)
+        self.assertEqual([label for row in buttons for label, _ in row], ["Keep it", "Pull the thread"])
+        self.example.assert_called_once()  # written once, then kept
+
+    def test_without_ai_the_present_still_arrives_and_can_show_later(self):
+        self.learn(rule("Keep it short"))
+        self.example.side_effect = services.Trouble("no wool")
+        self.assertIsNone(self.night().error)
+        text, buttons = phone.present()
+        self.assertIn("Keep it short", text)
+        self.assertEqual(buttons[0][0][0], "Show me an example")
+        self.example.side_effect = None
+        with mock.patch.object(phone, "tell") as tell:
+            phone.pressed(buttons[0][0][1])
+            phone.heard("/gift")
+        self.assertTrue(all("Never lose a fern again!" in one.args[0] for one in tell.call_args_list))
+        self.assertEqual(len(tell.call_args_list), 2)
+
+    def test_a_small_tool_shows_an_answer_from_its_tests(self):
+        book.pages["patches"]["t"] = {"id": "t", "name": "Tip counter", "does": "Works out a tip.", "asked": "tip", "tests": [{"right": True, "said": "The tip is 12 dollars."}],
+                                      "because": [{"said": "What is 15% of 80?", "at": AT[0]}]}
+        book.pages["present"] = "t"
+        text, _ = phone.present()
+        for part in ("Works out a tip.", "The tip is 12 dollars.", "ask me again: “What is 15% of 80?”"):
+            self.assertIn(part, text)
 
     def test_a_recipe_that_loses_a_rule_is_not_sewn_on(self):
         self.learn(rule("Keep it short"))

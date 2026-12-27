@@ -75,6 +75,7 @@ ACTIONS = {
     "/api/notice": lambda body: grandma.notice(body.get("said"), body.get("by")),
     "/api/habit": recipes.learn,
     "/api/recipe": lambda body: grandma.recipe(body.get("id")),
+    "/api/sample": lambda body: grandma.sample(body.get("id")),
     "/api/again": lambda body: {"job": grandma.knit_again(body.get("patch")).view()},
     "/api/unravel": lambda body: {"job": grandma.unravel(body.get("patch")).view()},
     "/api/unwrap": unwrap,
