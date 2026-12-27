@@ -128,7 +128,7 @@ Then post `{"chat": <your number>, "door": "<the doorbell's address>"}` to `/api
 - **Claude Code:** `claude mcp add --scope user knitmas -- python /full/path/to/agent/knitmas_mcp.py`
 - **Antigravity:** in `~/.gemini/config/mcp_config.json`, add `{"mcpServers": {"knitmas": {"command": "python", "args": ["/full/path/to/agent/knitmas_mcp.py"]}}}`
 
-She does not read your chats. She gets only the short line the agent writes, and the agent decides when to write one, so it can miss some. Anything that looks like a key or a password is refused before it leaves your computer, but no filter catches everything.
+This does not let her read your chats. She gets only the short line the agent writes, and the agent decides when to write one, so it can miss some. Anything that looks like a key or a password is refused before it leaves your computer, but no filter catches everything.
 
 ### Let her learn from your chats (optional)
 [agent/watch.py](agent/watch.py) reads your own new messages from the files Claude Code and Antigravity keep on your computer. It is off until you list a folder:
@@ -147,6 +147,6 @@ Tests: the `tests/test_*.py` files run anywhere. `tests/live.py` and `tests/nast
 For the public copy: create a third Sprite, deny all its outgoing internet, run `OPEN=<third> ./deploy.sh public`, then make its address public.
 
 ## Made with
-Python's standard library, one HTML page, plain CSS and JavaScript. No packages to install. The code was written with Claude Code. The design is in [DESIGN.md](DESIGN.md).
+Python's standard library, one HTML page, plain CSS and JavaScript. No packages to install. The code was written with Claude Code, with a design clean-up in Antigravity. The design is in [DESIGN.md](DESIGN.md).
 
 Fonts: Atkinson Hyperlegible and Mountains of Christmas, both under open licences.
